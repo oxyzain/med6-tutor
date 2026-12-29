@@ -1,0 +1,27 @@
+# Med6 Tutor · سبّورة المحاضرات
+
+[افتح السبّورة](https://oxyzain.github.io/med6-tutor/) · [النسخة المستضافة](https://med6-board.awakelynx64.chatgpt.site/)
+
+اختَر ملف المحاضرة، تنفتح أول فقرة مباشرة. اضغط «اختبرني» وقيّم ثقتك بالجواب. ارجع من «مكتبتي» حتى تكمّل من آخر جزء، أو جرّب درس الشقيقة بصوت عراقي. علامة ⓘ تشرح لك كل خطوة.
+
+- يقرأ المتصفّح المستندات والصور محلياً. الحد ٤٠ ميغابايت و٢٥٠ صفحة و٦٥٠ ألف حرف. الشرائح المصوّرة تحتاج تصديرها بصيغة PDF قبل الرفع.
+- يحوّل نص المحاضرة إلى نقاط وأسئلة استرجاع وخرائط. الترجمة والقراءة الصوتية اختياريتان، وتحتاجان تنزيل ملفات نموذج عند أول تشغيل. راجع النص الأصلي وخصوصاً النفي والأرقام والجداول.
+- المثال الجاهز يتضمن حالات سريرية وصوتاً عراقياً مولّداً. للمحاضرات الجديدة قارئ مختلف. الدروس والأسئلة المستخرجة تعتمد على النص، ولا تتطلب تسجيل الدخول إلى ChatGPT أو مفتاحاً مدفوعاً.
+- كل عنوان موقع يحتفظ بمكتبته المحلية. استخدم «رابط مكتبتي» للانتقال بين الأجهزة أو «الحفظ والخصوصية» للنسخ الاحتياطي. الرابط يفتح المكتبة ويتيح تعديلها وحذفها. احتفظ به سراً ولا تضف معلومات مرضى.
+- للدراسة فقط. راجع مصادر الدرس والمحاضر قبل اعتماد أي معلومة.
+
+## Implementation
+
+The tracked index, JavaScript, styles and runtimes run directly on GitHub Pages. The app reads Portable Document Format (PDF), PowerPoint, Word, plain text and images. It runs text extraction, study prompts, question selection and review scheduling locally. It is a study companion, with no remote generative chat service. It never needs a ChatGPT password. Optional models download from Hugging Face. Browser speech recognition can use the browser provider's service.
+
+Storage defaults to IndexedDB. Private library links use a random capability and a separate client-side encryption key. Only encrypted records and the request credential reach the library service. Access is by possession of the link. The original file and ink stay on the device. Anyone using the same browser profile may access saved data. Keep plain-text backups safe. The server accepts approximately 1.09 MB of ciphertext per library and checks revisions to avoid overwriting concurrent edits. The GitHub edition calls the Med6 Board service for this optional feature. Local records are scoped to the origin.
+
+## Development
+
+Use Node.js 22.13 or later. Run `npm install`, `npm test`, then `npm run build`. Serve this directory over local HTTP for testing. Commit the generated `med6.js` and `med6.css` for Pages on the main branch. The integrity manifest covers runtime assets. Update it deliberately after editing those files.
+
+For independent hosting run `npm run prepare:worker`. Use `worker.ts` as the Cloudflare Worker entry, bind the static directory `dist` to ASSETS and a D1 database to DB, and apply `classroom.sql` to an empty database. Use your own domain for the app and endpoint. Configure the trusted origin in `vault-api.ts` for your own deployment. The demo library uses fictional patient cases. The repository contains no student libraries, tokens or account credentials.
+
+## Credits and use
+
+Voice, translation, transcription, fonts, optical character recognition and document reading have separate third-party notices and license files here. See [speech terms](speech-license.txt), [speech sources](speech-about.txt), [runtime notice](neural-NOTICE.txt), [font licenses](fonts-licenses.txt), [reader license](reader-LICENSE.txt) and [vision license](vision-LICENSE.md). The synthesized study reader is for education and must not be used to give medical advice or interpret an individual's medical results.

@@ -1,0 +1,233 @@
+/* Student edition */
+:root{color-scheme:light}
+body{font-family:Arabic,Plex,system-ui,sans-serif}
+.student{--text:#102f44;--muted:#4c6677;--brand:#006f63;--bg:#f3f7f8;--line:#d8e4e8;--soft:#e2f5ef;--shadow:0 3px 7px #14354904,0 8px 26px #14354904;overflow-wrap:anywhere}
+.student .primary{background:#076e61;min-height:46px;border-radius:12px;padding:10px 20px;font-weight:600}
+.student .primary:hover,.student .play:hover{background:#00574f}
+.student :is(.secondary,.simplify,.secondary:active,.source4,.secondary):hover{color:var(--brand);background:var(--soft)}
+.student button{min-width:0}
+.student .wrap{max-width:1120px;width:91%;margin-inline:auto}
+.student .topline{border-bottom:1px solid var(--line);background:var(--tile)}
+.student .headerinner,.headNav,.student .btnGroup,.entryGrid,.demoEnd,.splitBtns,.voiceOptions4,.liveAsk,.lessonHead,.nav4,.end4,.moreRow,.route4,.connectBox,.lessonProgress,.linkState,.guideSteps>div,.welcome,.demoLabel,.lessonHead>div{display:flex;align-items:center}
+.headerinner{height:77px;gap:12px}
+.headerinner .wordmark{font:700 1.53rem/1.25 Plex,Arabic,sans-serif;letter-spacing:-1px;gap:10px}
+.wordmark img{border-radius:12px}
+.headNav{margin-inline-start:5%;gap:8px}
+.headNav button,.topHelp,.introHelp,.smallBtn,.how,.shead button,.student .saveStatus,.student .source4,.miniActions button,.moreRow button{padding:8px 14px;min-height:42px;border-radius:12px;font-size:.96rem;color:var(--muted)}
+.headNav .here,.headNav button:hover,.topHelp:hover,.smallBtn:hover,.how:hover,.shead button:hover,.miniActions button:hover,.moreRow button:hover{color:var(--brand);background:var(--soft)}
+.quickRev b{background:var(--hotbg);padding:1px 6px;color:var(--hot);border-radius:8px}
+.student .how,.smallBtn,.shead button{min-width:40px;height:40px;padding:0}
+.topHelp{border:1px solid var(--line)}
+.spacer,.roomSpace{flex:1}
+.student .card4,.student .whiteboard{border:1px solid var(--line);background:var(--tile);border-radius:23px;box-shadow:var(--shadow)}
+.student .landing{max-width:1030px;margin:auto}
+.welcome{margin:clamp(32px,5.8vh,66px) 0 26px;justify-content:space-between;gap:26px}
+.flag4,.protected,.demoEnd span,.student .narration h2,.student .ask4 h2,.meaning b,.meaning span,.guideSteps span,.continue,.cover,.round4,.flag4,.linkState,.helpFocus,.lessonHead small{display:flex;align-items:center;gap:8px}
+.student .flag4{color:var(--brand);font-size:.94rem;font-weight:600;margin-bottom:6px}
+.student .greet h1{font-size:clamp(2rem,3.4vw,2.68rem);letter-spacing:-.045em;line-height:1.38}
+.student .greet p,.connectBox p{font-size:1.07rem;color:var(--muted);margin-top:6px}
+.introHelp,.recent .counter button,.littleLine button,.route4 button:not(.saveStatus),.meaning button,.linkState{color:var(--brand)}
+.introHelp{padding-inline:8px 0;margin-top:auto}
+.entryGrid{display:grid;grid-template-columns:1fr 1.1fr;align-items:stretch;gap:22px}
+.student .dropbox{position:relative;min-height:381px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:23px;background:#edf9f5;border:1.7px dashed #66a799;padding:30px 24px 24px;transition:.2s}
+.student.night .dropbox{background:var(--soft)}.student .dropbox.hover{border:2px solid var(--brand);box-shadow:inset 0 0 0 8px #16957924}
+.edgeHelp{position:absolute;top:13px;left:13px}
+.paperPile{position:relative;width:64px;height:66px;display:grid;place-items:center;margin-bottom:16px}
+.paperPile span{width:48px;height:57px;position:absolute;background:#c1e8d9;inset-inline-start:5px;transform:rotate(14deg);border-radius:10px;border:1px solid #9fd6ca}
+.paperPile span+span{background:#fff;inset-inline-start:12px;transform:rotate(-7deg);border-color:#a2d2ca;box-shadow:0 6px 12px #13554f16}
+.paperPile svg.lucide{position:relative;width:33px;height:33px;color:#097d6f;transform:translate(-3px,1px)}
+.student .dropbox h2{font-size:1.5rem}
+.dropbox p,.demoEnd span{font-size:.97rem;color:var(--muted)}
+.student .importAction{margin:19px 0 12px;width:min(100%,265px);min-height:52px;font-size:1.095rem;gap:10px;box-shadow:0 6px 18px #067d701a}
+.dropbox small{font-family:Plex,Arabic,sans-serif}
+.orText{margin-block:14px 18px;color:var(--brand)}
+.orText button{padding:5px;font-size:.97rem}
+.protected{font-size:.9rem;color:var(--muted)}
+.protected svg.lucide,.flag4 svg.lucide,.demoEnd svg.lucide,.student .saveStatus svg.lucide,.littleLine svg.lucide{width:17px;height:17px}
+.student .demo4{padding:24px;display:flex;flex-direction:column;justify-content:space-between;gap:16px;min-width:0}
+.demoLabel,.demoEnd,.connectBox,.end4,.lessonHead,.moreRow,.nav4,.route4{justify-content:space-between}
+.demoLabel h2{font-size:1.38rem;margin-top:1px}
+.demoLabel h2 bdi{margin-inline-start:6px;font-size:.985rem;font-family:Plex,monospace;color:var(--muted);font-weight:500;letter-spacing:0}
+.try{color:var(--brand);font-weight:600;font-size:.95rem}
+.sampleBoard{display:grid;width:100%;min-width:0;overflow:hidden;place-items:center;flex:1;cursor:pointer;background-color:#fbfcfa;border:1px solid #e1e9e4;background-image:radial-gradient(#cae0dc .92px,transparent 1px);background-size:18px 18px;border-radius:14px}
+.sampleBoard .chalk{width:100%;max-height:224px;padding:8px}
+.sampleBoard:hover{border-color:#78b0a5}
+.student .demoEnd .secondary,.connectBtn{border:1px solid #87c7b8;color:var(--brand);padding:9px 18px;border-radius:12px}
+.demoEnd span{font-size:.91rem}
+.connectBox{gap:18px;margin:22px 0 30px;border:1px solid var(--line);background:var(--tile);border-radius:18px;padding:19px 23px}
+.connectBox h3{font-size:1.08rem}.connectBox p{margin-top:1px;font-size:.96rem}
+.connectBtn{margin-inline-start:auto;flex:none}
+.round4,.cover{display:grid;place-items:center;background:var(--soft);color:var(--brand);height:48px;width:48px;border-radius:14px;flex:none}
+.round4 svg.lucide{width:25px;height:25px}
+.connectBtn:hover{background:var(--soft)}
+.end4{font-size:.9rem;color:var(--muted);border-top:1px solid var(--line);padding:17px 2px 27px;gap:18px;flex-wrap:wrap}
+.end4 button{min-height:36px}
+.recent{margin-top:26px}.recent>.counter{margin-bottom:12px}
+.studentRow{display:flex;align-items:center;background:var(--tile);border-radius:16px;padding:4px;border:1px solid var(--line);min-width:0}
+.studentRow+.studentRow{margin-top:9px}.sbody .studentRow+.studentRow{margin:0}
+.studentRow>button:first-child{display:flex;justify-content:flex-start;text-align:start;flex:1;gap:14px;padding:12px}
+.studentRow b,.studentRow small{display:block}.studentRow b{text-align:start;overflow-wrap:anywhere}
+.studentRow small{font-weight:400;margin-top:2px}
+.studentRow>button>span:nth-child(2){min-width:0;flex:1}
+.continue{margin-inline-start:auto;color:var(--brand);font-size:.96rem;white-space:nowrap}
+.continue svg.lucide{width:15px;height:15px}
+.slim{height:5px;display:block;border-radius:9px;background:var(--line);overflow:hidden}
+.slim i{display:block;height:100%;border-radius:9px;background:var(--brand)}
+.studentRow .slim{margin-top:8px;max-width:240px}
+.student .fileHidden{display:none}
+.studyRoom{padding-top:15px}
+.route4{font-size:.93rem;color:var(--muted);gap:12px;margin-bottom:12px}
+.route4 b{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:500;max-width:48%}
+.route4 .saveStatus,.route4 button{flex:none}
+.student .saveStatus{color:var(--brand);font-size:.91rem}
+.lessonHead{gap:18px}
+.lessonHead>div:first-child{flex-direction:column;align-items:flex-start;min-width:0}
+.student .lessonHead h1{font-size:clamp(1.6rem,3vw,2rem);line-height:1.45;overflow-wrap:anywhere;max-width:100%}
+.lessonHead small{font-size:.95rem;margin-bottom:3px;color:var(--brand)}
+.btnGroup{gap:7px;flex:none}
+.lessonProgress{gap:16px;margin:16px 0;color:var(--muted)}
+.lessonProgress .slim{flex:1;height:6px}
+.studyColumns{display:grid;grid-template-columns:minmax(0,1.74fr) minmax(295px,1fr);gap:20px;align-items:start}
+.studyColumns .mainBoard,.narration{min-width:0}
+.student .toolbar{padding-inline:14px;gap:5px}
+.student .toolTitle h2{font-size:1.04rem;line-height:1.5}
+.student .tools,.student .toolTitle button{flex:none}
+.student .paper{min-height:270px}
+.student .drawingArea{width:95%}
+.student .chalk{font-family:Hand,Plex,sans-serif;display:block}
+.student .voiceLine{font-size:.9rem}
+.student .tools>button:not(.onlyPen),.student .toolTitle button{width:36px;height:36px;flex:none}
+.student .tools>button:disabled{display:none}
+.student .sketch{height:auto;min-height:275px;max-height:none;font-size:1rem;overflow-wrap:anywhere}
+.student .diagramRow b,.student .diagramCore strong{max-height:none;overflow:visible;display:block;-webkit-line-clamp:unset;line-height:1.45;overflow-wrap:anywhere}
+.student .diagramCore{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.student .diagramRows{min-width:0}
+.student .diagramCore strong{font-size:1.04em}
+.student .diagramRow{min-height:52px}
+.student .diagramRow b[dir=auto],.student .diagramCore strong[dir=auto]{text-align:start}
+.student .player{padding-inline:16px}
+.nav4,.moreRow{gap:8px;padding:14px 0}
+.nav4 button{min-height:43px}.nav4 button.simplify{margin:auto}
+.student .narration,.student .ask4{padding:20px}
+.student .narration{display:flex;flex-direction:column;gap:14px}
+.student .narration h2,.student .ask4 h2{font-size:1.17rem;color:var(--text)}
+.student .narration h2 svg,.student .ask4 h2 svg{color:var(--brand)}
+.content4 p{font-size:1.08rem;line-height:1.88;white-space:pre-line}
+.content4 p[dir=auto]{text-align:start}
+.student .focusNote{background:var(--soft);color:var(--brand);padding:13px 15px;border-radius:14px;margin-bottom:12px}
+.focusNote p,.split4 p{font-size:1rem}
+.split4{margin-top:12px}
+.split4 strong,.arabicSmall,.meaning4 b,.guide{color:var(--brand)}
+.content4 p.meaning4{color:var(--muted);font-size:.96rem;padding:8px 0}
+.fact4+.fact4{border-top:1px solid var(--line);margin-top:9px;padding-top:9px}
+.meaning{border-top:1px solid var(--line);padding-top:11px;margin-top:14px}
+.meaning .counter{flex-wrap:wrap;gap:6px}.meaning small{display:block}
+.splitBtns{gap:9px}.splitBtns button{flex:1;min-height:44px}
+.ask4{margin-top:9px}
+.liveAsk{gap:8px;margin:10px 0}
+.student .liveAsk input{background:var(--blank);width:100%;min-width:0;flex:1;padding:10px 12px;font-size:1rem;border-radius:11px;border:1px solid var(--line);height:46px}
+.student .liveAsk button:first-child{padding-inline:13px}
+.littleLine{gap:15px;margin-top:5px}.littleLine button{flex:none;min-height:36px}
+.ask4 .filled{margin-top:10px}
+.student .banner{display:flex;align-items:center;justify-content:flex-start;padding:13px 17px;gap:8px;flex-wrap:wrap;border-radius:14px;background:var(--hotbg);color:var(--hot);margin-block:10px;line-height:1.7}
+.student .banner button{text-decoration:underline;text-underline-offset:4px}
+.student .sheet{width:585px;max-height:90dvh;overflow:auto}
+.shead{display:flex;position:sticky;top:0;z-index:4;align-items:center;justify-content:space-between;gap:15px;background:var(--tile);padding:14px 21px;border-bottom:1px solid var(--line)}
+.shead h2{font-size:1.22rem}
+.shead button{background:var(--blank)}
+.student .sbody{padding:22px;gap:14px}
+.student .sbody textarea,.student .sbody input{font-size:1rem}
+.student .sbody textarea{resize:vertical;overflow-wrap:anywhere}
+.student .sbody button{white-space:normal}
+.student .sbody .banner{margin:1px 0}
+.raw4,.question4{white-space:pre-wrap;line-height:1.85}
+.question4,.pick4 b[dir=auto]{text-align:start}
+.helpFocus,.guideSteps>div{display:flex;align-items:flex-start;gap:14px}
+.helpFocus{padding:15px;background:var(--soft);color:var(--brand);border-radius:14px}
+.helpFocus>svg{margin-top:5px}
+.guideSteps>div{padding:14px 2px;border-bottom:1px solid var(--line)}
+.guideSteps p{color:var(--muted)}
+.guideSteps span,.pick4 span{width:31px;height:31px;justify-content:center;flex:none;background:var(--blank);color:var(--brand);border-radius:50%;display:grid;place-items:center}
+.linkState{gap:11px}
+.dangerBtn{color:#ae3029;background:#fff2ef;min-height:46px;border-radius:12px}
+.student .indexLine,.pick4{display:flex;gap:13px;border:1px solid var(--line);padding:14px;border-radius:13px;align-items:center;font-weight:500;justify-content:flex-start;text-align:start}
+.student .indexLine:hover,.indexLine.active,.pick4:not(:disabled):hover{background:var(--soft)}
+.indexLine b,.pick4 b{flex:1;overflow-wrap:anywhere;font-weight:500}
+.indexLine>span,.indexLine>small{flex:none;color:var(--muted)}
+.student .pick4:disabled{opacity:1}.pick4.correct{background:var(--soft);border-color:#4ba68f}.pick4.incorrect{background:var(--hotbg);border-color:#db9a72}
+.miniActions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.miniActions button{background:var(--blank);min-height:70px}
+.student .busybox,.failure{display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;margin:7vh auto;min-height:330px;max-width:680px;padding:24px}
+.spin{animation:spin4 1.15s linear infinite}
+@keyframes spin4{to{transform:rotate(360deg)}}
+.busybox .spin{width:39px;height:39px;color:var(--brand)}
+.student.focused .whiteboard{position:fixed;inset:0;z-index:50;height:100dvh;border-radius:0;display:flex;flex-direction:column;overflow:auto}
+.student.focused .paper{flex:1}.student.focused .drawingArea{width:min(96%,1150px)}
+.toast4{position:fixed;inset-inline:0;bottom:28px;margin:auto;max-width:min(90vw,490px);width:fit-content;border-radius:15px;padding:15px 22px;background:#0e3442;color:white;box-shadow:0 6px 40px #21465122;z-index:60}
+.student .headerinner .smallBtn{padding:0;flex-shrink:0}
+@media(max-width:980px){
+.student .wrap{width:94%}.headNav{margin-inline-start:8px;gap:3px}
+.studyColumns{grid-template-columns:minmax(0,1.5fr) minmax(290px,1fr);gap:14px}.student .narration{padding:16px}.student .demo4{padding:18px}.entryGrid{gap:15px}
+.student .greet p{font-size:1rem}.welcome{gap:12px}.introHelp{flex:none}
+.student .player{padding:10px}.student .tools{gap:1px}
+}
+@media(max-width:805px){
+.entryGrid{grid-template-columns:1fr 1fr}.student .headerinner{gap:6px;height:67px}.headNav button,.topHelp{padding:8px 10px}.student .wrap{width:93%}
+.headNav .quickRev{display:none}.studyColumns{grid-template-columns:100%}
+.student .lessonHead h1{font-size:1.45rem}.student .paper{min-height:190px}
+.student .demoEnd{flex-wrap:wrap;gap:8px}.student .dropbox{padding:22px 14px;min-height:350px}.student .greet h1{font-size:2.06rem}
+.student .demoEnd .secondary{padding:9px 11px}.student .sampleBoard .chalk{padding:3px}.student .demoLabel h2{font-size:1.12rem}
+.student .narration,.student .ask4{padding:15px}.student .whiteboard,.student .narration,.student .ask4{border-radius:17px}
+.student .connectBox{gap:13px;padding:16px}.connectBox p{font-size:.91rem}
+.student .content4 p{font-size:1rem}.studyRoom{padding-top:8px}
+}
+@media(max-width:670px){
+.student .wrap{width:92%}
+.student .headerinner{height:62px;gap:2px}
+.headerinner .wordmark{font-size:1.22rem;gap:6px}.student .wordmark img{height:32px;width:32px}
+.student .topHelp span,.student .headNav button:first-child,.student .introHelp,.student .demoEnd span svg,.student .connectBox>.round4{display:none}
+.headNav{margin-inline-start:auto}.headerinner .spacer{display:none}
+.student .headNav button{font-size:.94rem;padding:6px;gap:5px}
+.student .topHelp{min-height:38px;padding:0 8px;border:0}
+.student .welcome{margin:24px 0 17px}.student .greet h1{font-size:1.84rem}.student .greet p{line-height:1.65;margin-top:4px}
+.student .flag4{font-size:.9rem;margin-bottom:4px}
+.student .entryGrid{grid-template-columns:100%;gap:14px}
+.student .paperPile{transform:scale(.76);margin:-7px 0 0}
+.student .dropbox{min-height:0;padding:19px 15px 16px;border-radius:19px}
+.student .dropbox h2{font-size:1.27rem}.student .dropbox p{font-size:.94rem}
+.student .importAction{margin-block:12px 8px;min-height:48px}
+.student .orText{margin-block:5px 8px}
+.student .demo4{padding:16px;gap:13px;border-radius:18px}
+.student .demoLabel h2{font-size:1.2rem}
+.student .demoEnd{flex-wrap:nowrap;gap:6px}.demoEnd span{font-size:.87rem}
+.student .connectBox{position:relative;margin:15px 0 19px;flex-wrap:wrap}.student .connectBtn{width:100%}
+.student .end4{gap:6px;justify-content:center;padding:10px 0 20px}.end4 span[dir]{display:none}
+.student .route4{gap:6px;margin-bottom:7px}.student .route4 b{max-width:37%;font-size:.88rem}.route4 button:first-child svg.lucide{display:none}
+.student .saveStatus{padding:5px;min-height:36px;gap:4px;font-size:.88rem}
+.student .lessonHead{gap:5px}.student .lessonHead h1{font-size:1.29rem}.student .lessonHead small{font-size:.9rem}
+.student .lessonHead .secondary{font-size:.91rem;padding:7px 10px;min-height:40px;gap:5px}
+.student .lessonHead .btnGroup{gap:3px}
+.student .lessonProgress{gap:10px;margin:12px 0}
+.student .toolbar{flex-wrap:wrap;padding:7px 10px;min-height:48px}.student .tools{margin-inline-start:auto}
+.student .toolTitle{flex:1 1 124px}.student .toolTitle h2{font-size:1rem}.student .toolTitle button,.student .tools>button:not(.onlyPen){width:32px;height:34px}
+.student .drawingArea{width:98%}.student .paper{min-height:168px;padding:5px 0}
+.student .sketch{font-size:.94rem;min-height:240px;padding:12px 5px}
+.student .sketch.map{grid-template-columns:100%;gap:10px}
+.student .diagramRow .branch{display:none}
+.student .diagramCore{padding:8px 10px;flex-direction:row;width:100%}
+.student .sketch.compare .diagramRows{display:flex;flex-direction:column}.student .sketch.compare .diagramRow{width:100%;flex-direction:row;text-align:start}
+.student .diagramRow{min-height:43px;padding:8px}.student .diagramRows{gap:7px}
+.student .player{gap:5px;padding:8px 10px}.student .play{height:41px;width:41px}
+.student .nav4{gap:5px;padding:10px 0 12px}.student .nav4 button{padding-inline:10px;font-size:.94rem}
+.student .liveAsk{gap:5px}.student .liveAsk .primary{padding-inline:15px}.student .liveAsk input{padding-inline:9px}
+.student .sheet{border-radius:20px 20px 0 0;margin:auto 0 0;width:100%;max-width:100%;max-height:92dvh}
+.student .sbody{padding:16px;gap:12px;padding-bottom:max(22px,env(safe-area-inset-bottom))}
+.student .shead{padding:10px 16px}
+.student .shead h2{font-size:1.13rem}.student .sbody .pair{flex-wrap:wrap}
+.student .studentRow>button:first-child{gap:9px;padding:9px}
+.student .studentRow small{font-size:.84rem}
+.student .cover{width:37px;height:39px;border-radius:12px}.student .studentRow .continue svg{display:none}
+.student .sbody .stack{min-width:0}
+.student .end4{flex-direction:column}
+}
+@media(prefers-reduced-motion:reduce){.student *{animation:none!important;scroll-behavior:auto!important;transition:none!important}}

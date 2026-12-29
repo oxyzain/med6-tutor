@@ -1,0 +1,23 @@
+{
+  "name": "med6-tutor",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "esbuild check.ts --bundle --platform=node --outfile=.check.cjs && node .check.cjs",
+    "prepare:worker": "node build.mjs && node standalone.mjs"
+  },
+  "dependencies": {
+    "react": "19.2.6",
+    "react-dom": "19.2.6",
+    "lucide-react": "1.31.0",
+    "zod": "3.25.76"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.0"
+  }
+}
