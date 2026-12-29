@@ -1,0 +1,7 @@
+Study narration is AI-generated. For education only. No personal medical advice or medical results interpretation is provided.
+Use of the reader is subject to the complete BigScience Open RAIL-M license, including paragraph 5 and every use-based restriction in Attachment A, provided in speech-license.txt.
+Supertonic 3, Supertone Inc. Multilingual model and unmodified M1 and M3 voice presets and character table.
+https://huggingface.co/Supertone/supertonic-3/tree/3cadd1ee6394adea1bd021217a0e650ede09a323
+Model weights quantized by askurios8. The weight-only variant runs locally in a web worker, downloaded from
+https://huggingface.co/askurios8/supertonic-3-int8/tree/95618f5d61cef4923c3b802a332fd603723718f7
+ONNX Runtime Web 1.22.0, Microsoft, MIT. See speech-runtime-license.txt.
