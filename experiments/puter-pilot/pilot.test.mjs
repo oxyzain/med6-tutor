@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {source,parseLesson,generate} from './pilot.mjs';
+const fixture=()=>({title:'Migraine',sections:source.map(r=>({id:r.id,quote:r.text,board:'Mechanism',narration:'رَكِّزْ وِيَّايْ.',tone:'firm',question:'Which?',options:['A','B','C'],answer:0,why:'الدليل'}))});
+const setup=()=>{const map=new Map();let calls=0;return {get calls(){return calls},ai:{chat:async()=>{calls++;return {message:{content:JSON.stringify(fixture())}}},txt2speech:async()=>{calls++;return {src:'blob:mock'}}},save:async(k,b)=>map.set(k,b),read:async k=>map.get(k),fetchAudio:async()=>new Blob(['test'],{type:'audio/mpeg'}),consent:true}};
+test('valid structured lesson',()=>assert.equal(parseLesson(JSON.stringify(fixture())).sections.length,2));
+test('reject altered quote',()=>{const x=fixture();x.sections[0].quote='changed';assert.throws(()=>parseLesson(JSON.stringify(x)))});
+test('reject duplicate coverage',()=>{const x=fixture();x.sections[1]=x.sections[0];assert.throws(()=>parseLesson(JSON.stringify(x)))});
+test('reject missing diacritics',()=>{const x=fixture();x.sections[0].narration='ركز وياي';assert.throws(()=>parseLesson(JSON.stringify(x)))});
+test('reject bad answer',()=>{const x=fixture();x.sections[0].answer=3;assert.throws(()=>parseLesson(JSON.stringify(x)))});
+test('consent before provider calls',async()=>{const s=setup();s.consent=false;await assert.rejects(generate(s));assert.equal(s.calls,0)});
+test('all audio persisted and read back',async()=>{const s=setup();const r=await generate(s);assert.equal(r.clips.length,2);assert.equal(s.calls,3)});
+test('missing audio stops completion',async()=>{const s=setup();s.fetchAudio=async()=>new Blob([],{type:'audio/mpeg'});await assert.rejects(generate(s))});
+test('read-back failure stops completion',async()=>{const s=setup();s.read=async()=>undefined;await assert.rejects(generate(s))});
