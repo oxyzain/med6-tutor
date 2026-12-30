@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Med6 Tutor — تجربة معزولة</title>
+<style>body{font-family:system-ui,sans-serif;max-width:700px;margin:32px auto;padding:0 16px;background:#101a20;color:#edf3f4;line-height:1.8}h1,h2{line-height:1.4}section,article{background:#203239;padding:18px;margin:16px 0;border-radius:12px}button{font:inherit;background:#8de0bb;color:#10241d;border:0;border-radius:9px;padding:12px 18px;cursor:pointer}button:disabled{opacity:.45;cursor:default}audio{width:100%}small{color:#c2d1d5}label{display:block;margin:12px 0}input{width:20px;height:20px;vertical-align:middle}</style></head>
+<body>
+<h1>Med6 Tutor</h1><p>تجربة مستقلة — فقرتان طبيتان فقط، لا رفع ملفات ولا وصول إلى مكتبات الطلاب.</p>
+<section><h2>توليد الشرح والصوت</h2><p>سيتم إرسال نص تجريبي غير شخصي إلى Puter وتوليد شرح ومقطعين صوتيين. قد تخصم الخدمة من رصيد الحساب. لا تستخدم التجربة إذا كان لديك دفع مفعّل أو إذا طلبت منك الخدمة شراء رصيد.</p>
+<label><input id="consent" type="checkbox"> أوافق على استخدام نص التجربة ورصيدي المجاني فقط، ولن أوافق على شراء رصيد.</label>
+<button id="go" disabled>ابدأ التجربة</button><p role="status" id="status">بانتظار الموافقة.</p></section>
+<main id="lesson"></main><small>النسخة التجريبية لا تثبت دقة التشكيل أو الصوت أو الحفظ بعد إغلاق الصفحة. لا تُستخدم للقرارات الطبية.</small>
+<script src="https://js.puter.com/v2/"></script>
+<script type="module">
+import {generate} from './pilot.mjs';
+const by=id=>document.getElementById(id);
+const button=by('go'),consent=by('consent'),status=by('status');
+let started=false;
+consent.onchange=()=>{button.disabled=started||!consent.checked};
+function db(){
+ return new Promise((ok,no)=>{const r=indexedDB.open('med6-puter-pilot-isolated-v1',1);r.onupgradeneeded=()=>r.result.createObjectStore('clips');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);});
+}
+function access(database,mode,action){
+ return new Promise((ok,no)=>{const tx=database.transaction('clips',mode);const req=action(tx.objectStore('clips'));tx.oncomplete=()=>ok(req.result);tx.onerror=()=>no(tx.error);tx.onabort=()=>no(tx.error||Error('Storage aborted'));});
+}
+function add(parent,tag,text,dir){const el=document.createElement(tag);el.textContent=text;if(dir)el.dir=dir;parent.append(el);return el;}
+button.onclick=async()=>{
+ if(started||!consent.checked)return;
+ started=true;button.disabled=true;consent.disabled=true;
+ status.textContent='جاري التحقق من الحساب وتحضير الشرح...';
+ let database;
+ try{
+  if(!globalThis.puter?.ai)throw Error('Puter لم يتحمل');
+  if(!puter.auth.isSignedIn())await puter.auth.signIn();
+  database=await db();
+  const result=await generate({ai:puter.ai,consent:true,save:(key,blob)=>access(database,'readwrite',s=>s.put(blob,key)),read:key=>access(database,'readonly',s=>s.get(key)),fetchAudio:async url=>{const r=await fetch(url);if(!r.ok)throw Error('Audio fetch failed');return r.blob()},onStatus:t=>{status.textContent='جاري تجهيز الصوت '+t.replace('audio ','')}});
+  const main=by('lesson');add(main,'h2',result.lesson.title,'auto');
+  for(const s of result.lesson.sections){
+   const card=add(main,'article','');add(card,'h3',s.board,'ltr');add(card,'p',s.narration,'auto');const audio=document.createElement('audio');audio.controls=true;audio.src=URL.createObjectURL(result.clips.find(c=>c.id===s.id).blob);card.append(audio);add(card,'p',s.question,'ltr');
+   const details=document.createElement('details');add(details,'summary','عرض الإجابة');add(details,'p',s.options.map((o,i)=>String(i+1)+'. '+o).join(' | '),'ltr');add(details,'p',s.options[s.answer],'ltr');add(details,'p',s.why,'auto');card.append(details);add(card,'small',s.quote,'ltr');
+  }
+  status.textContent='تم تجهيز المقاطع والتحقق من قراءتها من التخزين. اضغط تشغيل لتقييم الصوت.';
+ }catch(e){status.textContent='لم تكتمل التجربة: '+(e?.message||e?.msg||'خطأ غير معروف')+'. لا تعاود المحاولة إذا طلب منك دفع.';}
+ finally{database?.close();}
+};
+</script></body></html>
