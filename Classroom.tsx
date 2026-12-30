@@ -20,7 +20,7 @@ import {sources,byStep,migraine} from "./migraine"
 import {clean,hear,command} from "./tutor"
 import {mark,recommend,challenge,dayAt,dateOf,overview} from "./practice"
 import {fresh,type Study} from "./lesson"
-import {backup,hydrate,type Shelf,type Item} from "./shelf"
+import {privatePreview,backup,hydrate,type Shelf,type Item} from "./shelf"
 import {useShelf} from "./useShelf"
 import Meaning from "./Meaning"
 type Mode="home"|"lesson"
@@ -76,6 +76,7 @@ export default function Classroom(){
  stopMic();pause();feedback("");edit("");plain(false);reveal(false);target(-1);enlarge(false);choose(-1);rate(-1)
  }
  function open(p:Pane|null){
+ if(privatePreview&&p==="link")p="account"
  if(p){pause();stopMic()}
  query("");warn("");display(false);copyState(false);modal(p)
  if(p==="quiz"){choose(-1);rate(-1);revealRecall(false)}
@@ -148,6 +149,7 @@ export default function Classroom(){
  const other=loaded.rows.find(j=>j.book.id===r.book.id)
  return other&&other.time>r.time?other:r
  })
+ if(freshOnes.length+items.length>500){warn("المكتبة المدموجة تتجاوز حدّ الحفظ. ما غيّرنا شي.");return}
  lib.change(s=>({...s,rows:[...freshOnes,...items]}));restore(null);open("library")
  }
  function ask(text:string){
@@ -249,9 +251,9 @@ export default function Classroom(){
  {err&&!panel&&<div role="alert" className="alert">{err} <button onClick={()=>open("paste")}>ألصق النص</button></div>}
  {my.length>0||lastBook?<div className="recent"><div className="counter"><h2>كمّل من وين وصلت</h2><button onClick={()=>open("library")}>كل المحاضرات</button></div>
  {rows.filter(r=>r.time).sort((a,b)=>b.time-a.time).slice(0,3).map(r=>rowLink(r))}</div>:null}
- <div className="connectBox"><span className="round4">{lib.key?<CloudCheck/>:<MonitorSmartphone/>}</span>
+ {privatePreview?<div className="connectBox"><LockKeyhole/><div><h3>مكتبة التجربة الخاصة</h3><p>تنحفظ بهذا المتصفّح وحده. ما تتغيّر مكتبة الطلاب أو روابطهم.</p></div><button className="connectBtn" onClick={()=>open("account")}>خيارات الحفظ</button></div>:<div className="connectBox"><span className="round4">{lib.key?<CloudCheck/>:<MonitorSmartphone/>}</span>
  <div><h3>{lib.key?"مكتبتك مرتبطة":"تدرس بأكثر من جهاز؟"}</h3><p>{lib.key?"استعمل رابطك الخاص حتى ترجع للدروس والتقدّم.":"دروسك تنحفظ بهالمتصفّح. سوِّ رابط خاص حتى تفتحها من جهاز ثاني."}</p></div>
- <button className="connectBtn" onClick={()=>open("link")}><Link2/>رابط مكتبتي</button></div>
+ <button className="connectBtn" onClick={()=>open("link")}><Link2/>رابط مكتبتي</button></div>}
  </div>:<div className="studyRoom">
  <div className="route4"><button onClick={()=>open("library")}><Library/>مكتبتي</button><span>/</span><b dir="auto">{book.title}</b><span className="roomSpace"/>{cloudButton}</div>
  <div className="lessonHead"><div><small>{where}{!orig&&step.page&&<> · صفحة <bdi>{step.page}</bdi></>}</small>
@@ -312,7 +314,7 @@ export default function Classroom(){
  {names.length?names.slice().sort((a,b)=>b.time-a.time).map(r=>rowLink(r,true)):<p>ماكو محاضرة بهالاسم.</p>}
  {upload(true)}
  <button className="secondary" onClick={()=>open("review")}><CalendarCheck2/>مراجعتي</button>
- <div className="pair"><button className="secondary" onClick={()=>open("link")}><Link2/>رابط مكتبتي</button><button className="secondary" onClick={()=>open("account")}>خيارات الحفظ</button></div>
+ <div className="pair">{!privatePreview&&<button className="secondary" onClick={()=>open("link")}><Link2/>رابط مكتبتي</button>}<button className="secondary" onClick={()=>open("account")}>خيارات الحفظ</button></div>
  </>}
  {panel==="index"&&<>
  <div className="counter"><b dir="auto">{book.title}</b><button onClick={()=>select(marked?"":"only")} className="simplify"><Bookmark/>{marked?"كل الأجزاء":"المحفوظات"}</button></div>
@@ -378,7 +380,7 @@ export default function Classroom(){
  </>}
  {panel==="account"&&<>
  <p>الملفات تفتح محلياً. البيانات تنحفظ بنفس المتصفّح، وإذا تمسح بياناته أو تستخدم التصفّح الخاص ممكن تفقدها. مكتبة الرابط منفصلة عن المكتبة المحلية الأولى.</p>
- <button className="primary" onClick={()=>open("link")}><Link2/>رابط مكتبتي الخاص</button>
+ {!privatePreview&&<button className="primary" onClick={()=>open("link")}><Link2/>رابط مكتبتي الخاص</button>}
  <button className="secondary" onClick={()=>backup(lib.shelf)}><Download/>نزّل نسخة احتياطية</button>
  <button className="secondary" onClick={()=>restoreInput.current?.click()}><FolderOpen/>استرجع من ملف</button>
  <small>النسخة الاحتياطية ملف مقروء يحتوي على النصوص والتقدّم. احفظه بمكان آمن.</small>
@@ -402,7 +404,7 @@ export default function Classroom(){
  explain:"الشرح يرتّب جمل المحاضرة ويحدّد شنو تركّز عليه. تگدر تترجم النص الإنجليزي محلياً. «ما فهمت» يختصر الفكرة. افتح النص الأصلي حتى تتأكّد.",
  ask:"اكتب المصطلح بنفس لغة الدرس. نبحث بالنص ونرجّع أقرب فقرة. إذا المايك مدعوم، افتحه وگول «وگّف» أو «ما فهمت». المايك ما يفتح من نفسه.",
  quiz:"جاوب وبعدين قيّم ثقتك. الأخطاء ترجع باچر، واللي تضبطه يبتعد موعده تدريجياً. من «مراجعتي» تلگى الموعد ونقاط الضعف.",
- library:"دروسك وتقدّمك هنا. اختَر اسم درس حتى تكمّل. استخدم «رابط مكتبتي» إذا تريد تفتح نفس المكتبة بجهاز ثاني."
+ library:privatePreview?"دروسك وتقدمك تنحفظ على هالجهاز. تگدر تنزّل نسخة من خيارات الحفظ.":"دروسك وتقدّمك هنا. اختَر اسم درس حتى تكمّل. استخدم «رابط مكتبتي» إذا تريد تفتح نفس المكتبة بجهاز ثاني."
  } as Record<string,string>)[hint]}</p></div>
  <div className="guideSteps">{[["اختَر محاضرة","ملف مقروء أو نص من ملاحظاتك."],["ادرس على السبّورة","كل جزء إله شرح ونقاط. الصوت اختياري بأوّل استخدام."],["اختبر نفسك","جاوب وارجع لأخطائك من «مراجعتي»."]].map(([l,v],i)=><div key={i}><span>{i+1}</span><div><b>{l}</b><p>{v}</p></div></div>)}</div>
  <button className="primary" onClick={close}>فهمت</button><button className="simplify" onClick={()=>open("account")}>شلون تنحفظ دروسي؟</button>

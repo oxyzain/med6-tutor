@@ -11,3 +11,7 @@
 
 ## 2026-12-30 — isolated Puter pilot
 - Added two-row synthetic text-to-structured-lesson-to-audio pilot and consent-gated browser shell in `experiments/puter-pilot/`. Nine mock unit tests passed; live Puter, browser shell and real storage not tested. No production integration or deployment.
+
+## 2026-12-30 · Review PR #1 on the development branch
+- Preserve mixed-page negatives, measurements and selected short findings. Re-tested the eight-part demo and the existing study data tests.
+- Prevent replacement of unreadable local shelves, oversized restores and incompatible writes to the student vault. Isolate optional private lab storage. No student deployment.

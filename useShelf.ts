@@ -1,6 +1,6 @@
 "use client"
 import {useEffect,useRef,useState} from "react"
-import {disk,starter,storageId,valid,vault,newKey,Fault,hydrate,type Saved,type Shelf} from "./shelf"
+import {privatePreview,disk,starter,storageId,valid,vault,newKey,Fault,hydrate,type Saved,type Shelf} from "./shelf"
 const errorText=(e:unknown)=>e instanceof Error&&/[ء-ي]/.test(e.message)?e.message:"تعذّر الاتصال. تأكد من الإنترنت وجرّب مرّة ثانية."
 type State={key:string,id:string,revision:number,dirty:boolean,shelf:Shelf}
 const empty=():State=>({key:"",id:"guest",revision:0,dirty:false,shelf:starter()})
@@ -60,7 +60,11 @@ export function useShelf(){
  cached=await disk(id)
  if(cached)cached={...cached,shelf:hydrate(cached.shelf)}
  localWarn(false)
- }catch{localWarn(true);cached=undefined}
+ }catch{
+   // Never save a newly initialized shelf over unreadable or future-version data.
+   localWarn(true)
+   throw Error("تعذّرت قراءة النسخة المحفوظة. أبقيناها مثل ما هي، بدون كتابة فوقها.")
+ }
  if(ticket!==version.current)return
  let s:State={...empty(),...(cached||{}),key,id}
  let collision=false
@@ -87,6 +91,7 @@ export function useShelf(){
  try{k=localStorage.getItem("med6-tutor-connected")||""}catch{}
  if(incoming!==null)clean()
  // Preserve the incoming link through Strict Mode's double effect.
+ if(privatePreview){void open("");return ()=>{version.current++;clearTimeout(queue.current)}}
  if(incoming!==null){slot.current=incoming||"invalid";launchLink(true)}
  void open(slot.current||k)
  const receive=()=>{const key=new URLSearchParams(location.hash.slice(1)).get('library');if(key!==null){location.reload()}}
@@ -96,7 +101,7 @@ export function useShelf(){
  return()=>{version.current++;window.removeEventListener("online",retry);window.removeEventListener("hashchange",receive);document.removeEventListener("visibilitychange",hide);clearTimeout(queue.current)}
  },[])
  async function connect(){
- if(busy||pending||value.current.key)return
+ if(privatePreview||busy||pending||value.current.key)return
  const current=value.current
  lock(true);warn("")
  try{

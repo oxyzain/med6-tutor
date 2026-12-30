@@ -13,7 +13,7 @@ const goalVerb=/^(?:define|outline|describe|explain|discuss|list|understand|reco
 const bibliography=/^(?:references|bibliography|further reading|recommended reading|المراجع|المصادر)\s*[:.]?$/i
 const admin=/^(?:thank(?:s| you)(?: for (?:your )?attention)?|questions\??|شكرا(?: لكم)?|اسئلة|end of (?:the )?lecture|(?:prepared|presented|delivered) by\b.*|(?:د\.|دكتور|محاضرة الدكتور)\s+.{2,65}|(?:dr\.?|prof\.)\s+.{2,65}|(?:university of |college of |جامعة |كلية ).+)[.!\s]*$/i
 const section=/^(?:definition|diagnosis|management|treatment|clinical (?:features|presentation)|pathophysiology|causes?|prevention|symptoms|signs|risk factors|investigations|complications|التعريف|الاعراض|العلاج|التشخيص|الاسباب|الوقاية)\s*[:：]?$/i
-const statement=/\b(?:is|are|was|were|means|has|have|can|may|causes?|leads?|presents?|includes?|occurs?|lasts?|shows?|requires?|refers)\b|(?:^|\s)(?:هو|هي|بسبب|يؤدي|تسبب|يسبب|تحدث|يعاني|تشمل|يتميز|تعني)\s/i
+const statement=/\b(?:is|are|was|were|means|has|have|can|may|causes?|leads?|presents?|includes?|occurs?|lasts?|shows?|requires?|refers|no|never|not|without|absent|avoid|reports?|contraindicated)\b|(?:^|\s)(?:هو|هي|بسبب|يؤدي|تسبب|ماكو|لا|بدون|ممنوع|يسبب|تحدث|يعاني|تشمل|يتميز|تعني)\s/i
 const number=/^(?:[<>≤≥±+-]\s*)?\d+(?:[.٫,]\d+)?(?:\s*[-–—]\s*\d+(?:[.٫,]\d+)?)?$/
 const unit=/^(?:%|٪|°[CF]|(?:mg|kg|mcg|µg|g|ng|ml|l|mmhg|mmol|mol|cm|mm|bpm|meq|iu|units?|hours?|hrs?|days?|weeks?|years?|minutes?|mins?|seconds?|months?|attacks?|times?)\b|ساعة|ساعات|دقيق|يوم|ايام|اسابيع|اسبوع|شهر|اشهر|سنة|سنوات|ملغ|نوبات)/i
 function counter(s:string) {
@@ -63,13 +63,13 @@ export function cleanLecture(inputs:string[]):Page[] {
         previous.text+=" "+row.text
         continue
       }
-      if(counter(s)||admin.test(s)||/^https?:\/\/\S+$/.test(s))continue
+      if(counter(s)||/^(?:lecture|lesson|week|chapter|محاضرة|المحاضرة)\s*(?:no\.?|number|رقم)?\s*[\-:#.]?\s*\d+[.:]?$/i.test(s)||admin.test(s)||/^https?:\/\/\S+$/.test(s))continue
       if(bibliography.test(s)){refs=true;continue}
-      if(refs&&!section.test(s))continue
+      if(refs&&!section.test(s)&&(!statement.test(s)||/https?:|doi[:.]|et al\./i.test(s)))continue
       refs=false
       if(goals.test(s)||directive.test(s)||/^بنهايه المحاضره/.test(s)){agenda=true;page.goals.push(row.text);continue}
       if(agenda){
-        if(!section.test(s)&&(goalVerb.test(s)||(!statement.test(s)&&!/[<>≥≤\d]/.test(s)&&row.bullet))){
+        if(!section.test(s)&&goalVerb.test(s)&&(!statement.test(s)||/^(?:define|describe|explain|discuss|list|identify|اذكر|اشرح)\s/i.test(s))){
           page.goals.push(row.text);continue
         }
         agenda=false

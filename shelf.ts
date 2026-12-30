@@ -7,7 +7,10 @@ const envelope=z.object({rows:z.array(z.object({book:lessonSchema.extend({id:z.s
 export const starter=():Shelf=>({rows:[{book:migraine,study:{...fresh},time:0}],active:"migraine"})
 export function hydrate(data:unknown):Shelf{
  const v=envelope.parse(data)
- if(!v.rows.some(row=>row.book.id==="migraine"))v.rows.push(starter().rows[0])
+ if(!v.rows.some(row=>row.book.id==="migraine")){
+   if(v.rows.length>=500)throw Error("ما بقى مكان للدرس الأصلي.")
+   v.rows.push(starter().rows[0])
+ }
  const seen=new Set()
  for(const entry of v.rows){
  if(seen.has(entry.book.id))throw Error("تكرّر الدرس")
@@ -18,6 +21,9 @@ export function hydrate(data:unknown):Shelf{
  if(!seen.has(v.active))v.active="migraine"
  return v
 }
+// Legacy readers reject the entire vault if any step has fewer than three points.
+export const legacyReadable=(s:Shelf)=>s.rows.every(r=>r.book.steps.every(step=>step.points.length===3))
+export const privatePreview=typeof document!=="undefined" && document.querySelector('meta[name="med6-lab"]')!==null
 export const hex=(value:Uint8Array)=>Array.from(value,b=>b.toString(16).padStart(2,"0")).join("")
 export const newKey=()=>hex(crypto.getRandomValues(new Uint8Array(64)))
 export const valid=(key:string)=>/^[a-f0-9]{128}$/.test(key)
@@ -55,6 +61,9 @@ export async function unpack(sealed:string,key:string):Promise<Shelf>{
 export class Fault extends Error {constructor(public status:number){super(status===409?"تغيّرت المكتبة بجهاز ثاني.":status===404?"الرابط غير صالح أو انحذف.":status===429?"طلبات كثيرة، جرّب لاحقاً.":status===413?"المكتبة أكبر من سعة الرابط.":"ما اكتمل الاتصال بالمكتبة.")}}
 export async function vault(key:string,method:"POST"|"PUT"|"DELETE",revision=0,s?:Shelf){
  if(!valid(key))throw Error("تأكّد من الرابط.")
+ if(privatePreview)throw Error("المزامنة مع مكتبات الطلاب معطّلة في التجربة الخاصة.")
+ if(s&&!legacyReadable(s)&&["oxyzain.github.io","med6-board.awakelynx64.chatgpt.site"].includes(location.hostname))
+   throw Error("الدرس محفوظ هنا. أوقفنا المزامنة لأن القارئ القديم ما يفتح هالنوع من الدروس. نزّل نسخة احتياطية.")
  const body=JSON.stringify({revision,sealed:s?await pack(s,key):undefined})
  const response=await fetch(location.hostname==="oxyzain.github.io"?"https://med6-board.awakelynx64.chatgpt.site/api/vault":"/api/vault",{method,body,signal:AbortSignal.timeout(24000),cache:"no-store",credentials:"omit",referrerPolicy:"no-referrer",headers:{"Content-Type":"application/json","Authorization":"Bearer "+key.slice(0,64),"X-Classroom":"1"}})
  if(!response.ok)throw new Fault(response.status)

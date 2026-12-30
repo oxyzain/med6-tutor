@@ -117,3 +117,19 @@ assert.equal(interpret("Change A may cause outcome B.").type,"possible")
 assert.equal(interpret("العامل قد يسبب تغيّر بالقياس.").type,"possible")
 assert.equal(interpret("لا يسبب العامل تغيّراً.").type,"negative")
 console.log("PASS source page markers, clinical measurements and uncertainty")
+
+import {legacyReadable} from "./shelf"
+const mixed = prepare([
+ "Cardiology overview\nDr. Example\nLecture 4",
+ "Learning objectives\n• List the findings\n• No syncope.\n• Palpitations.\n4",
+ "Measurements\n• The sample reads 0.5 mg.\n• The interval was 4–72 hours.\n• The value is 12%.",
+ "References\nhttps://example.org"
+],"review.pdf")
+assert.deepEqual(mixed.book.steps.map(s=>s.page),["2","3"])
+assert.equal(mixed.book.steps[0].passage,"No syncope.\nPalpitations.")
+assert.equal(mixed.book.steps[1].passage,"The sample reads 0.5 mg.\nThe interval was 4–72 hours.\nThe value is 12%.")
+assert.equal(prepare(["Cough\nFatigue\nNausea"],"example").book.steps[0].points.length,3)
+assert.equal(prepare(["0.5 mg\nNo change."],"example").book.steps[0].points[0],"0.5 mg")
+assert(legacyReadable(starter()))
+assert(!legacyReadable({...starter(),rows:[mixed]}))
+console.log("PASS PR #1 mixed-page negatives, cover, measurements and legacy client guard")
