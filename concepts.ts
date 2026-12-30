@@ -13,7 +13,7 @@ function subject(text:string,name:string){
 }
 function splitRow(row:Line){
  // Keep decimals, inline lists (label • value), abbreviations, inequalities and units together.
- const sentences=row.text.split(/(?<!\b(?:Dr|Mr|vs|e\.g|i\.e))(?<=[.?!؟])\s+(?=[A-Zء-ي])/u)
+ const sentences=row.text.split(/(?<!\b(?:Dr|Mr|vs|e\.g|i\.e)\.)(?<=[.?!؟])\s+(?=[A-Zء-ي])/u)
  const out:Line[]=[]
  for(let text of sentences){
    while(text.length>650){
@@ -30,8 +30,8 @@ export function concepts(inputs:string[],name:string){
  const units:Concept[]=[],skipped:number[]=[]
  let pending=""
  const pages=cleanLecture(inputs)
- for(const {page,lines,goals} of pages){
-   if(!lines.length){if(!goals.length&&!inputs[page-1].trim())skipped.push(page);continue}
+ for(const [index,{page,lines,goals}] of pages.entries()){
+   if(!lines.length){if(!goals.length&&!inputs[index].trim())skipped.push(page);continue}
    const first=lines[0],isTitle=label(first)||heading.test(first.text)
    if(lines.length===1&&isTitle&&(heading.test(first.text)||!first.text.includes(" ")||first.text.endsWith(":"))){
      pending=cleanTitle(first.text);continue

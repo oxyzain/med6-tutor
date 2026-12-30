@@ -2,10 +2,13 @@
 export type Line = {text:string, line:number, bullet:boolean}
 export type Page = {page:number, lines:Line[], goals:string[]}
 export const digits=(s:string)=>s.replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)-(c<"۰"?1632:1776)))
+// Keep typed page labels with their page until extraction assigns the reference.
+export const splitLectureText=(s:string)=>s.replace(/\r\n?/g,"\n").split(/\f|(?=^[ \t]*\[(?:صفحة|page|slide|شريحة)\s+[0-9٠-٩۰-۹]{1,6}\])/gimu)
+const pageLabel=/^[ \t]*\[(?:صفحة|page|slide|شريحة)\s+([0-9٠-٩۰-۹]{1,6})\][ \t]*\n?/iu
 const normal=(s:string)=>digits(s).toLowerCase().replace(/[أإآ]/g,"ا").replace(/[\u064b-\u065fـ]/g,"").trim()
 const bullet=/^(?:[•▪●◦►*–-]|\(?\p{Nd}{1,3}[.)])\s+/u
-const goals=/^(?:(?:learning|lecture|educational|session|course|intended learning)\s+)?(?:objectives?|outcomes?|aims?|goals?|agenda|outline)\b|^(?:اهداف|الاهداف|مخرجات التعلم|محاور المحاضرة|خطة المحاضرة)(?:\s|$|[:：])/i
-const directive=/^(?:(?:students?|learners?|you|we)\s+(?:will|should|can|must)\s+(?:be able to\s+)?|(?:by|at) the end of (?:the|this)|on completion|to (?:identify|describe|define|explain|discuss|list|understand)|(?:بنهاية|في نهاية|بعد نهاية) (?:هذه )?المحاضرة|ان (?:يكون|يتمكن|يتعرف|يشرح|يعدد|يحدد|يفهم))/i
+const goals=/^(?:(?:learning|lecture|educational|session|course|intended learning|teaching|specific)\s+)?(?:objectives?|outcomes?|aims?|goals?|agenda|outline)\b|^(?:اهداف|الاهداف|مخرجات التعلم|محاور المحاضرة|خطة المحاضرة)(?:\s|$|[:：])/i
+const directive=/^(?:(?:students?|learners?|you|we)\s+(?:will|should|can|must)\s+(?:be able to\s+)?|(?:by|at) the end of (?:the|this|today.s) (?:lecture|lesson|session|class|presentation|course)|on completion|to (?:identify|describe|define|explain|discuss|list|understand)|(?:بنهاية|في نهاية|بعد نهاية) (?:هذه )?المحاضرة|ان (?:يكون|يتمكن|يتعرف|يشرح|يعدد|يحدد|يفهم))/i
 const goalVerb=/^(?:define|outline|describe|explain|discuss|list|understand|recognize|recognise|identify|differentiate|compare|learn|know|classify|summarize|اذكر|تعريف|شرح|معرفة|ذكر|تحديد|فهم|عدد|تمييز|مقارنة|التعرف|يشرح|يحدد|يعدد)(?:\s|$)/i
 const bibliography=/^(?:references|bibliography|further reading|recommended reading|المراجع|المصادر)\s*[:.]?$/i
 const admin=/^(?:thank(?:s| you)(?: for (?:your )?attention)?|questions\??|شكرا(?: لكم)?|اسئلة|end of (?:the )?lecture|(?:prepared|presented|delivered) by\b.*|(?:د\.|دكتور|محاضرة الدكتور)\s+.{2,65}|(?:dr\.?|prof\.)\s+.{2,65}|(?:university of |college of |جامعة |كلية ).+)[.!\s]*$/i
@@ -13,12 +16,12 @@ const section=/^(?:definition|diagnosis|management|treatment|clinical (?:feature
 const statement=/\b(?:is|are|was|were|means|has|have|can|may|causes?|leads?|presents?|includes?|occurs?|lasts?|shows?|requires?|refers)\b|(?:^|\s)(?:هو|هي|بسبب|يؤدي|تسبب|يسبب|تحدث|يعاني|تشمل|يتميز|تعني)\s/i
 const number=/^(?:[<>≤≥±+-]\s*)?\d+(?:[.٫,]\d+)?(?:\s*[-–—]\s*\d+(?:[.٫,]\d+)?)?$/
 const unit=/^(?:%|٪|°[CF]|(?:mg|kg|mcg|µg|g|ng|ml|l|mmhg|mmol|mol|cm|mm|bpm|meq|iu|units?|hours?|hrs?|days?|weeks?|years?|minutes?|mins?|seconds?|months?|attacks?|times?)\b|ساعة|ساعات|دقيق|يوم|ايام|اسابيع|اسبوع|شهر|اشهر|سنة|سنوات|ملغ|نوبات)/i
-function counter(s:string,p:number,count:number) {
+function counter(s:string) {
   if(/^(?:[-–—(【\[]\s*)?(?:page|slide|صفحة|الصفحة|سلايد|شريحة|الشريحة)?\s*[#.:]?\s*\d{1,4}(?:\s*(?:of|من)\s*\d+)?\s*[.)\]】\-–—:]*$/i.test(s))return true
   if(/^(?:slide|page|صفحة|شريحة|سلايد)\s*[#.:]?\s*\d+\s*\/\s*\d+$/i.test(s))return true
   const ratio=s.match(/^(\d{1,3})\s*\/\s*(\d{1,3})$/)
-  // Keep ratios such as 120/80. Use page context or spaced counters, not every slash.
-  return !!ratio && +ratio[1]<=+ratio[2] && (/\s/.test(s)||+ratio[1]===p&&+ratio[2]===count)
+  // Measurements below a labelled value are joined before checking for a page fraction.
+  return !!ratio && +ratio[1]<+ratio[2]
 }
 function lines(raw:string):Line[] {
   const out:Line[]=[]
@@ -31,7 +34,12 @@ function lines(raw:string):Line[] {
 }
 export function cleanLecture(inputs:string[]):Page[] {
   if(inputs.length>250||inputs.join("").length>650000)throw Error("قسّم الملف. الحد ٢٥٠ صفحة و٦٥٠ ألف حرف.")
-  const raw=inputs.map(lines),margins=new Map<string,number>()
+  const numbers:number[]=[]
+  const raw=inputs.map((input,i)=>{
+    const marker=input.match(pageLabel)
+    numbers.push(marker?Number(digits(marker[1])):(numbers[i-1]??0)+1)
+    return lines(marker?input.slice(marker[0].length):input)
+  }),margins=new Map<string,number>()
   const edgeKey=(s:string)=>normal(s).replace(/\s*(?:[|·–-]\s*)?(?:page|slide|صفحة|سلايد)\s*\d+$/i,"")
   for(const page of raw){
     if(page.length<3)continue
@@ -41,19 +49,25 @@ export function cleanLecture(inputs:string[]):Page[] {
     }
   }
   return raw.map((list,index)=>{
-    const page:Page={page:index+1,lines:[],goals:[]}
+    const page:Page={page:numbers[index],lines:[],goals:[]}
     let agenda=false,refs=false
     for(let i=0;i<list.length;i++){
       const row={...list[i]},next=list[i+1]
       let s=normal(row.text)
-      if((number.test(s)||/\d$/.test(s))&&next&&unit.test(normal(next.text))&&!next.bullet){
+      if((number.test(s)||/\d$/.test(s)&&!counter(s))&&next&&unit.test(normal(next.text))&&!next.bullet){
         row.text+=" "+next.text;i++;s=normal(row.text)
       }
-      if(counter(s,index+1,inputs.length)||admin.test(s)||/^https?:\/\/\S+$/.test(s))continue
+      const previous=page.lines.at(-1)
+      const measurement=previous&&/(?:=|\b(?:score|ratio|pressure|bp|scale|grade|rate|temperature|pH|gcs)\b|ضغط|درجة|نسبة)\s*:?\s*$/i.test(previous.text)
+      if(measurement&&!row.bullet&&/^(?:\d+(?:[.,]\d+)?|\d+\/\d+)$/.test(s)){
+        previous.text+=" "+row.text
+        continue
+      }
+      if(counter(s)||admin.test(s)||/^https?:\/\/\S+$/.test(s))continue
       if(bibliography.test(s)){refs=true;continue}
       if(refs&&!section.test(s))continue
       refs=false
-      if(goals.test(s)||directive.test(s)){agenda=true;page.goals.push(row.text);continue}
+      if(goals.test(s)||directive.test(s)||/^بنهايه المحاضره/.test(s)){agenda=true;page.goals.push(row.text);continue}
       if(agenda){
         if(!section.test(s)&&(goalVerb.test(s)||(!statement.test(s)&&!/[<>≥≤\d]/.test(s)&&row.bullet))){
           page.goals.push(row.text);continue

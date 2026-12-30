@@ -1,3 +1,4 @@
+import {splitLectureText} from "./lecture"
 type OCR={recognize:(x:HTMLCanvasElement|File)=>Promise<{data:{text:string}}>,terminate:()=>Promise<void>}
 type OCRLib={createWorker:(langs:string[],mode:number,opt:object)=>Promise<OCR>}
 type Zip={unzipSync:(data:Uint8Array,opt:{filter:(item:{name:string,originalSize:number})=>boolean})=>Record<string,Uint8Array>}
@@ -120,7 +121,7 @@ export async function readLecture(file:File,progress:(s:string)=>void,signal:Abo
  p.cleanup();list.push(text)
  }
  }finally{await task.destroy()}
- }else if(ext==="md"||ext==="txt")list.push(...(await file.text()).split(/\f/))
+ }else if(ext==="md"||ext==="txt")list.push(...splitLectureText(await file.text()))
  else throw Error("الصيغة غير مدعومة.")
  abort(signal)
  if(!list.length||list.every(t=>!t.trim()))throw Error("ما لگيت نص مقروء. جرّب تصدير السلايدات كملف PDF أو ارفع صورة أوضح.")

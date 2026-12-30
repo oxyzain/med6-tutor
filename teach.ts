@@ -23,6 +23,8 @@ const split=(s:string,re:RegExp)=>s.match(re)?.slice(1) as [string,string]|undef
 export function interpret(text:string){
  const t=text.replace(/[.。]$/,"")
  if(negative.test(t))return {type:"negative",a:t,b:""}
+ // Preserve uncertainty instead of presenting a possible association as a necessary consequence.
+ if(/\b(?:can|could|may|might|possibly|associated with|suggests?|sometimes)\b|(?:^|\s)(?:قد|ممكن|يحتمل|يرتبط)(?:\s|$)/i.test(t))return {type:"possible",a:t,b:""}
  const cause=split(t,/^(.{1,110}?)\s+(?:leads? to|causes?|results? in|يؤدي إلى|تؤدي الى|يؤدي الى|تؤدي إلى|يسبب|تسبب)\s+(.+)$/i)
  const reverse=split(t,/^(.{1,110}?)\s+(?:is caused by|is due to|results? from|because of|ينتج عن|بسبب)\s+(.+)$/i)
  if(cause||reverse)return {type:"cause",a:cause?.[0]||reverse![1],b:cause?.[1]||reverse![0]}
@@ -47,11 +49,12 @@ export function lineExplanation(raw:string,index:number){
  const {type,a,b}=interpret(raw)
  const lead=index===0?"":"وهنا "
  switch(type){
+   case "possible":return "المحاضرة تقول «"+a+"». هنا نحچي عن احتمال أو ارتباط، فدير بالك تحوّله لشي أكيد."
    case "cause":return "إذا سألوك شنو صار أول، نبدأ بـ«"+a+"». النتيجة اللي تربطها المحاضرة بيه هي «"+b+"»."
    case "definition":return "من تسمع «"+a+"»، المقصود بهالمحاضرة «"+b+"»."
    case "pair":if(duration.test(b))return "المدّة اللي تخصّ «"+a+"» هي «"+b+"»."
      if(/•/.test(raw))return "لمن يسألوك عن «"+a+"»، اربطها بـ«"+b+"»."
-     return "خلّي «"+a+"» يمّ «"+b+"» مثل ما إجت بالمحاضرة"+"."
+     return "خلّي «"+a+"» يمّ «"+b+"» مثل ما إجت بالمحاضرة."
    case "duration":return lead+"انتبه للوقت، «"+a+"». من تجاوب، گول الرقم والوحدة سوه."
    case "limit":return lead+"الدقّة بالرقم مهمة، «"+a+"». "+(/≥/.test(a)?"علامة ≥ تشمل الحد نفسه.":/≤/.test(a)?"علامة ≤ تشمل الحد نفسه.":/[<>]/.test(a)?"علامة المقارنة هنا ما تشمل الحد نفسه.":"اربط القيمة بالشي اللي نقيسه.")
    case "negative":{
@@ -59,6 +62,13 @@ export function lineExplanation(raw:string,index:number){
      if(absent&&Object.hasOwn(terms,absent.toLowerCase()))return "«"+a+"» يعني ماكو "+terms[absent.toLowerCase()]+". إذا شفت المصطلح وحده بالسؤال، انتبه للنفي."
      return (/\b(?:avoid|except|contraindicated|exclude)\b|ممنوع|عدا|باستثناء/.test(a.toLowerCase())?"دير بالك عالاستثناء أو القيد":"دير بالك عالنفي")+" بـ«"+a+"». إذا تحذفه يتغيّر المعنى."}
  }
+ const complaint=a.match(/^(?:the |a )?patient (?:reports|presents with|complains of|describes) (.+)$/i)
+ if(complaint){
+   const phrase=complaint[1],meaning=terms[phrase.toLowerCase()]
+   return Object.hasOwn(terms,phrase.toLowerCase())?"المريض يشتكي من "+meaning+"، بالإنكليزي نسمّيها «"+phrase+"».":"شنو اللي جاب المريض؟ حسب القصة، الشكوى هي «"+phrase+"»."
+ }
+ const observation=a.match(/^(.{2,48}?) (?:shows?|reveals?|demonstrates?) (.+)$/i)
+ if(observation)return "بـ«"+observation[1]+"»، شنو لقوا؟ النتيجة كانت «"+observation[2]+"»."
  const meaning=gloss(a)
  if(meaning)return "«"+a+"»"+(meaning.includes(" يعني ")?"، و":" يعني ")+meaning+"."
  if(/[\u0600-\u06ff]/.test(a))return (index?"وياها تذكّر، ":"الفكرة هنا، ")+a+"."
@@ -66,7 +76,7 @@ export function lineExplanation(raw:string,index:number){
 }
 export function teaching(unit:Concept){
  const {term,rows}=unit
- const lead=unit.layout==="compare"?"خلّ نفرّق بين النقاط بـ":unit.layout==="sequence"?"خلّ نمشي بالتسلسل بـ":"خلّ نفهم "
+ const lead=rows.some(r=>/\bpatient\b|المريض/i.test(r.text))?"خلّ نمشي ويا الحالة ":unit.layout==="compare"?"خلّ نفرّق بين النقاط بـ":unit.layout==="sequence"?"خلّ نمشي بالتسلسل بـ":"خلّ نفهم "
  const part=rows.map((r,i)=>lineExplanation(r.text,i))
  const explain=lead+"«"+term+"».\n"+part.join("\n")
  const first=interpret(rows[0].text)
@@ -75,7 +85,7 @@ export function teaching(unit:Concept){
    first.type==="cause"?"شنو يجي أول؟ «"+first.a+"». وشنو يصير وراه؟ «"+first.b+"».":
    first.type==="definition"?"إذا گالولك «"+first.b+"»، تذكّر المصطلح «"+first.a+"».":
    first.type==="negative"?"جرّب تقرا «"+first.a+"» وتحافظ على القيد. شنو راح يختلف لو شلته؟":
-   rows.length>1?"خلّ نربطها بسؤال. من تسمع «"+clip(first.a,135)+"»، شنو بعد مذكور ويّاه عن «"+term+"»؟ «"+clip(rows[1].text,165)+"».":
+   rows.length>1?"خلّ نربطها بسؤال. من تسمع «"+rows[0].text+"»، شنو بعد مذكور ويّاه عن «"+term+"»؟ «"+rows[1].text+"».":
    "إذا سألوك عن «"+term+"»، جاوب بهالفكرة. "+part[0]
  // Extremely long rows remain verbatim in passage. Never synthesize a clipped qualifier.
  return {explain:explain.length<=950?explain:"خلّ نراجع «"+term+"».\n"+rows.map(r=>r.text).join("\n"),
@@ -107,12 +117,12 @@ export function assess(units:Concept[],i:number):Assessment{
  // Ask which observation belongs with the vignette, using only other documented cases as alternatives.
  const presentation=(s:string)=>symptom.test(s)&&!/(?:\b(?:pathway|signaling|features|group|attacks?|criteria)\b|•)/i.test(s)
  if(rows.length>=2&&rows[0].text.length<=210&&presentation(rows[0].text)&&rows[1].text.length<=210){
-   const alternatives=nearby.filter(u=>u.term!==term&&u.rows.length>=2&&
+   const alternatives=nearby.filter(u=>key(u.term)!==key(term)&&u.rows.length>=2&&
       presentation(u.rows[0].text)&&u.rows[1].text.length<=210&&interpret(u.rows[1].text).type===facts[1].type&&
       !rows.some(r=>key(r.text)===key(u.rows[1].text)||key(r.text)===key(u.rows[0].text)))
    const opts=[...new Set(alternatives.map(u=>u.rows[1].text))].slice(0,3)
    if(opts.length&&unique([...opts,rows[1].text])){
-     return choice("clinical",1,"Regarding "+term+" in the lecture, "+rows[0].text+"\nWhich additional finding is documented with this presentation?",
+     return choice("clinical",1,"«"+term+"»\n"+rows[0].text+"\nWhich additional finding is documented with this presentation?",
        rows[1].text,opts,"بالجزء «"+term+"»، المحاضرة تربط «"+rows[0].text+"» ويّا «"+rows[1].text+"». الخيار «"+clip(opts[0],80)+"» مذكور بسياق «"+alternatives[0].term+"» بصفحة "+alternatives[0].page+".")
    }
  }

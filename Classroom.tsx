@@ -1,3 +1,4 @@
+import {digits,splitLectureText} from "./lecture"
 import {reference} from "./teach"
 "use client"
 import {useEffect,useState,useRef,useMemo,type ReactNode} from "react"
@@ -108,7 +109,7 @@ export default function Classroom(){
  function setTheme(){try{localStorage.setItem("med6-theme",night?"day":"night")}catch{}dark(!night)}
  function add(item:Item){
  if(my.length>=499)throw Error("وصلت حد المكتبة. احتفظ بنسخة وافرغ مكان قبل رفع المزيد.")
- const twin=my.find(r=>r.book.title===item.book.title&&r.book.steps.length===item.book.steps.length&&r.book.steps.every((s,i)=>s.passage===item.book.steps[i].passage))
+ const twin=my.find(r=>r.book.title===item.book.title&&r.book.steps.length===item.book.steps.length&&r.book.steps.every((s,i)=>s.term===item.book.steps[i].term&&s.page===item.book.steps[i].page&&s.passage===item.book.steps[i].passage))
  if(twin&&!!twin.book.steps[0].evidence===!!item.book.steps[0].evidence){enter(twin);message("هاي المحاضرة موجودة. كمّلت من آخر مكان.");return}
  if(my.some(r=>r.book.title===item.book.title)){item.book.title=item.book.title.slice(0,95)+" · "+(my.length+1)}
  reset();modal(null);page("lesson");lib.change(s=>({active:item.book.id,rows:[item,...s.rows]}));window.scrollTo(0,0)
@@ -131,7 +132,7 @@ export default function Classroom(){
  }
  function abort(){cancel.current?.abort();cancel.current=null;progress("");message("ألغيت القراءة. ما انضاف شي.")}
  function submitText(){
- try{warn("");if(accepted())unlock();add(prepare(pasted.split(/\f|^\[(?:صفحة|Page) +\d+\]/gim).filter(t=>t.trim()),label||""));paste("");name("")}catch(e){warn(textErr(e))}
+ try{warn("");if(accepted())unlock();add(prepare(splitLectureText(pasted),label||""));paste("");name("")}catch(e){warn(textErr(e))}
  }
  async function loadBackup(f:File){
  try{
@@ -317,10 +318,10 @@ export default function Classroom(){
  <div className="counter"><b dir="auto">{book.title}</b><button onClick={()=>select(marked?"":"only")} className="simplify"><Bookmark/>{marked?"كل الأجزاء":"المحفوظات"}</button></div>
  <input type="search" aria-label="ابحث بالمحاضرة" placeholder="رقم صفحة أو مصطلح…" value={search} onChange={e=>query(e.target.value)}/>
  {marked&&study.stars.length===0&&<p>اضغط علامة الحفظ يم عنوان الجزء حتى تلگاه هنا.</p>}
- {book.steps.map((s,i)=>({s,i})).filter(({s,i})=>(!marked||study.stars.includes(i))&&(!search||(/^\d+$/.test(search)?s.page===search:clean(s.title+" "+s.term+" "+s.passage+" "+s.points.join(" ")).includes(clean(search))))).map(({s,i})=>
+ {book.steps.map((s,i)=>({s,i})).filter(({s,i})=>(!marked||study.stars.includes(i))&&(!search||(/^\d+$/.test(digits(search))?s.page===digits(search):clean(s.title+" "+s.term+" "+s.passage+" "+s.points.join(" ")).includes(clean(search))))).map(({s,i})=>
  <button key={i} onClick={()=>go(i)} className={"indexLine"+(i===at?" active":"")}><small>{i+1}</small><b dir="auto">{s.title}</b><span>ص {s.page}</span>{study.seen.includes(i)&&<CheckCircle2/>}</button>)}
  </>}
- {panel==="paste"&&<><p>ألصق نص المحاضرة مباشرةً. تگدر تخلي العنوان فارغ.</p><input placeholder="عنوان المحاضرة (اختياري)" aria-label="عنوان المحاضرة" maxLength={95} value={label} onChange={e=>name(e.target.value)}/><textarea aria-label="نص المحاضرة" placeholder="نص المحاضرة…" rows={8} dir="auto" value={pasted} onChange={e=>paste(e.target.value)} maxLength={650000}/><button className="primary" disabled={!pasted.trim()} onClick={submitText}>ابدأ الشرح</button></>}
+ {panel==="paste"&&<><p>ألصق النص. إذا تريده يحتفظ بأرقام الصفحات، اكتب [صفحة ١٢] بسطر مستقل قبل نص كل صفحة.</p><input placeholder="عنوان المحاضرة (اختياري)" aria-label="عنوان المحاضرة" maxLength={95} value={label} onChange={e=>name(e.target.value)}/><textarea aria-label="نص المحاضرة" placeholder="نص المحاضرة…" rows={8} dir="auto" value={pasted} onChange={e=>paste(e.target.value)} maxLength={650000}/><button className="primary" disabled={!pasted.trim()} onClick={submitText}>ابدأ الشرح</button></>}
  {panel==="mic"&&<><MicCheck before={()=>{pause();stopMic()}} fill={edit} expanded/><p>راجع نص السؤال قبل ترسله.</p><button className="primary" onClick={close}>ارجع للسؤال</button></>}
  {panel==="quiz"&&<>
  <div className="counter"><b>الجزء {at+1} · {guided==="deep"?"تحدّي":"تثبيت الفكرة"}</b><How onPress={()=>help("quiz")} label="مساعدة الاختبار"/></div>
@@ -336,12 +337,12 @@ export default function Classroom(){
  {panel==="note"&&<><p>ملاحظتك تنحفظ ويّا هالجزء.</p><textarea aria-label="ملاحظاتي" rows={6} dir="auto" maxLength={5000} placeholder="اكتب اللي تريد ترجعله…" value={study.notes[at]||""} onChange={e=>update({notes:{...study.notes,[at]:e.target.value}})}/><button className="primary" onClick={close}>تم</button></>}
  {panel==="cards"&&<Cards book={book} study={study} apply={update} go={go}/>}
  {panel==="clinic"&&<Clinic study={study} save={(i,score)=>{const old=rows.find(r=>r.book.id==="migraine")!.study.cases||{};update({cases:{...old,[i]:{day:dayAt(),score,attempts:(old[i]?.attempts||0)+1}}},"migraine")}} jump={i=>enter(rows.find(r=>r.book.id==="migraine")!,i)}/>}
- {panel==="source"&&<><h3>النص المقروء من صفحة {step.page}</h3>{book.steps.filter(part=>part.page===step.page).map((part,i)=><section key={i}>
+ {panel==="source"&&<><h3>المقاطع المستخرجة من صفحة {step.page}</h3>{book.steps.filter(part=>part.page===step.page).map((part,i)=><section key={i}>
  {part.evidence&&<b dir="auto">{part.term}</b>}
  {part.passage?.split("\n").map((line,j)=><p key={j} className={part===step?"raw4 filled":"raw4"} dir="auto">
  {part.evidence&&<small>سطر {part.evidence.lines[j]} · </small>}{line}</p>)}
  </section>)}
- <small>راجع الرسم والجداول والأرقام بالملف الأصلي. القراءة الآلية ممكن تخطئ.</small>
+ <small>أرقام السطور تخصّ النص المستخرج. راجع الرسم والجداول والأرقام بالملف الأصلي.</small>
  {!!current.skipped?.length&&<p>صفحات ما طلع منها نص كافي · {current.skipped.join("، ")}</p>}</>}
  {panel==="reference"&&<>{byStep[at].map(i=><a className="rowlink" key={i} href={sources[i][1]} target="_blank" rel="noreferrer">{sources[i][0]}</a>)}</>}
  {panel==="review"&&<>

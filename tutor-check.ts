@@ -103,3 +103,17 @@ console.log("PASS cue assignment, bilingual speech, decimals, ranges and transie
 assert.equal(segments("الوقت، «5–60 minutes».")[1].text,"5 to 60 minutes».")
 assert.match(read("-20 mmHg"),/minus 20 millimeters of mercury/)
 assert.match(read("0.5mg/dL"),/0.5 milligrams per deciliter/)
+
+import {splitLectureText} from "./lecture"
+const labelled=prepare(splitLectureText("[Page 7]\nLearning objectives\n• List signs.\n[صفحة ١٢]\nCase A\n• The patient reports chest pain.\n• ECG shows a regular rhythm.\n[Page 20]\nCase B\n• The patient reports palpitations.\n• ECG shows an irregular rhythm."),"Cardiology")
+assert.deepEqual(labelled.book.steps.map(s=>s.page),["12","20"])
+assert.deepEqual(labelled.book.steps[0].evidence?.lines,[2,3])
+assert.match(labelled.book.steps[0].explain,/ألم الصدر/)
+assert.match(labelled.book.steps[0].explain,/ECG/)
+assert.match(labelled.book.steps[0].why,/ص 12/)
+assert.deepEqual(clean("Symptoms:\n12\nCough\n12/35"),["Symptoms:","Cough"])
+assert.deepEqual(clean("Observations\nScore:\n3/10\nBlood pressure\n120/80"),["Observations","Score: 3/10","Blood pressure 120/80"])
+assert.equal(interpret("Change A may cause outcome B.").type,"possible")
+assert.equal(interpret("العامل قد يسبب تغيّر بالقياس.").type,"possible")
+assert.equal(interpret("لا يسبب العامل تغيّراً.").type,"negative")
+console.log("PASS source page markers, clinical measurements and uncertainty")
