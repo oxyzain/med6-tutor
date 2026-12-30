@@ -49,3 +49,35 @@ library.rows.unshift(old,info)
 library.active=old.book.id
 assert.deepEqual(hydrate(library),library)
 console.log("PASS source lines, sparse slides, eight demo concepts and legacy study state")
+
+import {evidence} from "./answers"
+import {challenge} from "./practice"
+import {interpret} from "./teach"
+assert.equal(evidence(demo.book,0,"What is visual aura?")?.idx,2)
+assert.equal(evidence(demo.book,0,"شنو الهالة؟")?.idx,2)
+assert.equal(evidence(demo.book,0,"without aura")?.idx,1)
+assert.match(evidence(demo.book,0,"How long is visual aura?")!.copy,/5–60 minutes.*\nص 3، سطر 3/)
+assert.match(evidence(demo.book,0,"وين انذكر Nausea؟")!.copy,/الغثيان/)
+assert.equal(evidence(demo.book,0,"unknownConcept"),null)
+assert.equal(interpret("A does not cause B.").type,"negative")
+assert.deepEqual(interpret("Swelling is due to pressure."),{type:"cause",a:"pressure",b:"Swelling"})
+const heart=prepare(samples.cardiology,"Cardiology").book
+assert(heart.steps.every(s=>s.evidence?.kind==="clinical"))
+assert.equal(heart.steps[0].options[heart.steps[0].answer],"ECG shows a regular rhythm.")
+assert.equal(heart.steps[1].options[heart.steps[1].answer],"ECG shows an irregular rhythm.")
+assert.match(heart.steps[0].explain,/No syncope/)
+assert(prepare(samples.physiology,"Science").book.steps[1].passage?.includes("5 minutes."))
+assert.equal(prepare(["Clinical features\n• Shortness of breath."],"Demo").book.steps[0].evidence?.kind,"self")
+for(const pages of Object.values(samples)){
+ const {book}=prepare(pages,"Example")
+ book.steps.forEach((s,i)=>{
+   assert(!s.question.includes("_____"))
+   assert(s.why.includes("ص "+s.page))
+   assert(s.explain!==s.simple)
+   for(const q of [s,challenge(book,i,true)]){
+     const ans=q.options[q.answer]
+     assert(q.evidence?.kind==="self"||s.passage!.includes(ans)||s.term===ans,ans)
+   }
+ })
+}
+console.log("PASS grounded questions, clinical case comparison, negation and Arabic/English retrieval")

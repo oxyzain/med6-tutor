@@ -403,7 +403,7 @@ dialog.clinicDialog{width:655px;max-height:92dvh}
 .diagramCore{border:2px solid #72b6ae;border-radius:21px 9px 21px 12px;background:#edfcf8;display:flex;flex-direction:column;gap:6px;justify-content:center;align-items:center;text-align:center;padding:18px 10px;color:#05695e;font-size:1.12em;z-index:1}
 .diagramCore strong{max-width:100%}
 .diagramCore svg.lucide{width:28px;height:28px}
-.diagramRows{display:grid;grid-template-rows:repeat(3,1fr);min-width:0;align-self:stretch}
+.diagramRows{display:grid;grid-template-rows:repeat(var(--points,3),1fr);min-width:0;align-self:stretch}
 .diagramRow{position:relative;display:flex;color:var(--sk);align-items:center;gap:10px;padding:12px 14px;transition:opacity .26s,transform .3s;isolation:isolate}
 .diagramRow:nth-child(2){--sk:#8150ab}.diagramRow:nth-child(3){--sk:#aa591f}
 .diagramRow:before{content:'';position:absolute;inset:5px 0;z-index:-1;border:1.6px solid color-mix(in srgb,var(--sk) 48%,white);background:color-mix(in srgb,var(--sk) 5%,white);border-radius:10px 17px 12px 17px}
@@ -417,7 +417,7 @@ dialog.clinicDialog{width:655px;max-height:92dvh}
 .sketch:not(.map){gap:10px;align-items:stretch}
 .sketch:not(.map) .diagramCore{justify-self:center;padding:8px 18px;flex-direction:row}
 .sequence .diagramRow:not(:last-child):after{content:"";position:absolute;bottom:-6px;left:25px;width:2px;height:12px;background:var(--sk)}
-.compare .diagramRows{grid-template-columns:repeat(3,1fr);grid-template-rows:1fr;gap:9px}
+.compare .diagramRows{grid-template-columns:repeat(var(--points,3),1fr);grid-template-rows:1fr;gap:9px}
 .compare .diagramRow{flex-direction:column;text-align:center;padding:20px 9px;justify-content:center}
 .compare .diagramRow b{flex:initial}
 .liveDiagram .sketch{min-height:235px;font-size:1rem;padding-block:4px}
@@ -426,7 +426,7 @@ dialog.clinicDialog{width:655px;max-height:92dvh}
  .sketch,.liveDiagram .sketch,.studio .liveDiagram .sketch{font-size:.86rem;min-height:225px;padding:4px 0}.diagramCore{padding:11px 6px;font-size:.99em}.diagramRow{padding:12px 8px;gap:6px}
  .diagramRow b{font-size:.94em}.diagramRow>span{font-size:.8em}
  .diagramCore svg.lucide{width:20px;height:20px}
- .compare .diagramRows{grid-template-columns:1fr;grid-template-rows:repeat(3,1fr);gap:0}
+ .compare .diagramRows{grid-template-columns:1fr;grid-template-rows:repeat(var(--points,3),1fr);gap:0}
  .compare .diagramRow{flex-direction:row;justify-content:start;padding:10px}
  .compare .diagramRow b{text-align:start}
  .studioDialog .inside,.clinicDialog .inside{padding:13px 14px 24px}

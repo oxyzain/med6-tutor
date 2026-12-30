@@ -1,15 +1,34 @@
+import {terms as meanings,negative} from "./teach"
 import {builtIn,type Book} from "./lesson"
 export const clean=(s:string)=>s.toLowerCase().replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/[\u064b-\u065fـ]/g,"").replace(/[?!؟،.]/g," ").trim()
 const hints:[RegExp,number][]=[
  [/خطر|مفاج|طارئ|flags|thunderclap|نزف/,3],[/بدون هال|بلا هال|without aura|معايير|تشخيص/,1],[/هال|اورا|aura|بصري|ومض/,2],
  [/مزمن|chronic|مضاعفات/,6],[/علاج|وقاي|دواء|تريبتان|treat|prevent|triptan|propranolol/,5],
  [/عنقود|تفريق|توتري|العصب الخامس|cluster|neuralgia/,7],[/اشارات|ينتقل|cgrp|pathway|ببتيد/,4],[/migraine|headache|صداع|شقيقه|نصفي/,0]]
+const filler=/^(شنو|اريد|اشرح|اكو|اللي|ليش|what|explain|the|ممكن|يعني|هذا|هاي|شلون|تگدر|السؤال|بالدرس|شكد|مده|كيف|سبب|الفرق|بين|متى|how|long|about|does|are|why|when|that|where|which|and|with|has|for|was|can|انذكر|وين|معني|مدتها|تستمر)$/
+const tokenize=(s:string)=>clean(s).split(/[^\p{L}\p{N}]+/u).map(w=>w.replace(/^و?ال(?=.{3,})/,"")).filter(w=>w.length>1&&!filler.test(w))
+export function queryTokens(q:string){
+ const words=tokenize(q)
+ const phrase=" "+words.join(" ")+" "
+ for(const [en,ar] of Object.entries(meanings)){
+   const a=tokenize(ar),b=tokenize(en)
+   if(a.length&&phrase.includes(" "+a.join(" ")+" "))words.push(...b)
+   if(b.length&&phrase.includes(" "+b.join(" ")+" "))words.push(...a)
+ }
+ return [...new Set(words)]
+}
 export function related(book:Book,at:number,q:string){
  if(book.id===builtIn){const found=hints.find(([r])=>r.test(q));if(found)return found[1]}
- const words=q.split(/\s+/).filter(w=>w.length>2&&!/^(شنو|اريد|اشرح|اكو|اللي|ليش|what|explain|the|ممكن|يعني|هذا|هاي|شلون|تگدر|السؤال|بالدرس|شكد|مده|كيف|سبب|الفرق|بين|متى|how|about|does|are|why|when|that|where|which|and|with|has|for)$/.test(w))
- const match=book.steps.map((s,i)=>{const t=clean(s.term+" "+s.title),body=clean([s.explain,s.simple,s.passage,...s.points].join(" "))
- return {i,n:words.reduce((a,w)=>a+(t.includes(w)?4:body.includes(w)?1:0),0)}}).sort((a,b)=>b.n-a.n||Number(b.i===at)-Number(a.i===at))[0]
- return match?.n?match.i:-1
+ const words=queryTokens(q),phrase=tokenize(q).join(" ")
+ if(!words.length)return -1
+ const match=book.steps.map((s,i)=>{
+   const title=tokenize(s.term),body=new Set(tokenize(s.passage||s.explain))
+   const exact=title.join(" ")===phrase?30:0
+   const score=words.reduce((n,w)=>n+(title.includes(w)?6:body.has(w)?3:0),0)
+   const polarity=negative.test(q)!==negative.test(s.term)?4:0
+   return {i,n:score?score+exact-polarity:0}
+ }).sort((a,b)=>b.n-a.n||Number(b.i===at)-Number(a.i===at))[0]
+ return match?.n>0?match.i:-1
 }
 
 export function command(t:string){

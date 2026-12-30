@@ -1,3 +1,4 @@
+import {assess,teaching} from "./teach"
 import {concepts,clip} from "./concepts"
 import {lessonSchema,fresh,type Step} from "./lesson"
 import type {Item} from "./shelf"
@@ -46,14 +47,8 @@ export function prepare(inputs:string[],name:string):Item{
  const steps=units.map(({term,page,rows,layout},i):Step=>{
    const passage=rows.map(r=>r.text).join("\n")
    const points=rows.map(r=>clip(r.text,160))
-   const question="شنو اللي تذكره المحاضرة عن «"+term+"»؟"
-   const options=[clip(rows[0].text,230),"ما مذكور بهالجزء"]
-   const answer=i%2
-   if(answer)options.reverse()
    return {title:term,term,page,passage,layout,points,enhanced:true,
-     evidence:{lines:rows.map(r=>r.line),focus:0,kind:"recall"},
-     explain:"خلّ نراجع «"+term+"».\n"+passage,simple:clip(rows[0].text,490),
-     question,options,answer,why:clip(rows[0].text,600)+"\nصفحة "+page}
+     ...teaching(units[i]),...assess(units,i)}
  })
  const lesson=lessonSchema.parse({auto:true,title:title||steps[0].term,subject:"محاضراتي",steps})
  return {book:{...lesson,id:crypto.randomUUID()},study:{...fresh},time:Date.now(),skipped}

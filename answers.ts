@@ -1,4 +1,5 @@
-import {clean,related} from "./tutor"
+import {lineExplanation,reference} from "./teach"
+import {clean,related,queryTokens} from "./tutor"
 import {doctor} from "./doctor"
 import {glossary} from "./speech"
 import {builtIn,type Book} from "./lesson"
@@ -34,8 +35,8 @@ export function evidence(book:Book,at:number,input:string):Hit|null{
  if(isHead&&expanded==="CGRP")found=4
  if(found>=0){
  const part=book.steps[found]
- const relevant=split(part.passage||part.explain).find(line=>line.toLowerCase().includes(name)||line.includes(expanded))||part.simple
- return {idx:found,copy:expanded+" = "+name+".\n"+relevant,kind:"المصطلح من الدرس",voice:""}
+ const relevant=(part.evidence?(part.passage||part.explain).split("\n"):split(part.passage||part.explain)).find(line=>line.toLowerCase().includes(name)||line.includes(expanded))||part.simple
+ return {idx:found,copy:expanded+" = "+name+".\n"+relevant+(part.evidence?"\n"+reference(part.page!,part.evidence.lines):""),kind:"المصطلح من الدرس",voice:""}
  }
  }
  if(index<0&&contextual)index=at
@@ -47,6 +48,20 @@ export function evidence(book:Book,at:number,input:string):Hit|null{
  const useAlt=example||(isHead&&index===1&&/بس|فقط/.test(q))
  const track=doctor(book,index,useAlt)!
  return {idx:index,copy:track.text,voice:track.url,kind:useAlt?"مثال من الدرس":"شرح مرتبط بسؤالك"}
+ }
+ if(step.evidence&&step.passage){
+   const lines=step.passage.split("\n"),query=queryTokens(q)
+   const hits=lines.map((line,i)=>{
+     const tokens=terms(line)
+     let score=query.reduce((sum,w)=>sum+Number(tokens.includes(w))*4,0)
+     if(times.test(q)&&/[\d٠-٩۰-۹]/.test(line))score+=6
+     if(/cause|reason|سبب|ليش/.test(q)&&/بسبب|يؤدي|يسبب|due to|leads? to|causes?|because/i.test(line))score+=6
+     return {line,i,score}
+   }).sort((a,b)=>b.score-a.score)
+   const hit=hits[0],ref=step.evidence.lines
+   const copy=hit?.score?lineExplanation(hit.line,0)+"\n"+reference(step.page!,[ref[hit.i]]):
+      step.explain+"\n"+reference(step.page!,ref)
+   return {idx:index,copy,kind:"من نص المحاضرة",voice:""}
  }
  const sentences=[...new Set([...split(step.passage||step.explain),...split(step.simple)])]
  const scored=sentences.map((s,i)=>{

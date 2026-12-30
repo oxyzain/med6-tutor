@@ -2,7 +2,7 @@ import {z} from "zod";
 const str=(limit:number)=>z.string().trim().min(1).max(limit);
 export const stepSchema=z.object({
  layout:z.enum(["map","sequence","compare"]).optional(),passage:z.string().max(2300).optional(),enhanced:z.boolean().optional(),title:str(120),term:str(100),points:z.array(str(160)).min(1).max(3),
- evidence:z.object({lines:z.array(z.number().int().positive()).min(1).max(3),focus:z.number().int().min(0).max(2),kind:z.enum(["clinical","relation","recall"])}).optional(),
+ evidence:z.object({lines:z.array(z.number().int().positive()).min(1).max(3),focus:z.number().int().min(0).max(2),kind:z.enum(["clinical","relation","recall","self"])}).optional(),
  explain:str(950),simple:str(500),question:str(520),options:z.array(str(230)).min(2).max(5),
  answer:z.number().int().min(0).max(4),why:str(650),page:z.string().max(60).optional(),source:z.string().max(540).url().refine(v=>{try{const u=new URL(v);return u.protocol==="https:"&&!u.username&&!u.password}catch{return false}}).optional()
 }).refine(x=>(!x.evidence||x.evidence.lines.length===x.points.length&&x.evidence.focus<x.points.length)&&x.answer<x.options.length && new Set(x.options.map(s=>s.toLowerCase())).size===x.options.length);

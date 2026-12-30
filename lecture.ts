@@ -46,7 +46,7 @@ export function cleanLecture(inputs:string[]):Page[] {
     for(let i=0;i<list.length;i++){
       const row={...list[i]},next=list[i+1]
       let s=normal(row.text)
-      if(number.test(s)&&next&&unit.test(normal(next.text))&&!next.bullet){
+      if((number.test(s)||/\d$/.test(s))&&next&&unit.test(normal(next.text))&&!next.bullet){
         row.text+=" "+next.text;i++;s=normal(row.text)
       }
       if(counter(s,index+1,inputs.length)||admin.test(s)||/^https?:\/\/\S+$/.test(s))continue

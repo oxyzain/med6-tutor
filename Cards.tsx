@@ -1,6 +1,7 @@
 "use client"
 import {useState} from "react"
 import {RotateCcw,Check,BookOpen,Layers3,Eye} from "lucide-react"
+import {reference} from "./teach"
 import {type Book,type Study} from "./lesson"
 import {scheduleCard,dueCards,dateOf,dayAt} from "./practice"
 type Props={book:Book,study:Study,apply:(p:Partial<Study>)=>void,go:(i:number)=>void}
@@ -25,11 +26,11 @@ export default function Cards({book,study,apply,go}:Props){
  <div className="progress"><i style={{width:pos*100/deck.length+"%"}}/></div>
  {study.cardPlan?.[i]&&<small>موعد المراجعة · {dateOf(study.cardPlan[i].due)}</small>}
  <section className="flash" key={i}>
- <small>{book.excerpt?"كمّل الجملة قبل ما تكشفها":"تذكّر أهم ٣ نقاط عن"}</small>
+ <small>{s.evidence?"استرجع الفكرة بكلامك":book.excerpt?"كمّل الجملة قبل ما تكشفها":"تذكّر أهم ٣ نقاط عن"}</small>
  <h2 dir="auto">{book.excerpt?s.question.replace("كمّل النص حسب المحاضرة.","").trim():s.term}</h2>
  {shown&&<div className="flashAnswer">
  {book.excerpt?<h3 dir="auto">{s.options[s.answer]}</h3>:s.points.map((p,j)=><p key={j} dir="auto">{p}</p>)}
- <p dir="auto">{book.excerpt?s.why:s.simple}</p></div>}
+ <p dir="auto">{book.excerpt?s.why:s.simple}</p>\n {s.evidence&&<small>{reference(s.page!,s.evidence.lines)}</small>}</div>}
  </section>
  {!shown?<button className="primary" onClick={()=>flip(true)}><Eye/>اكشف الجواب</button>:<div className="pair"><button className="primary" onClick={()=>rate(true)}><Check/>تذكّرتها</button><button className="secondary" onClick={()=>rate(false)}><RotateCcw/>أعيدها</button></div>}
  <button className="simplify" onClick={()=>go(i)}><BookOpen/>راجع على السبّورة</button>
