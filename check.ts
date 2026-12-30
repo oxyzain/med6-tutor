@@ -1,3 +1,4 @@
+import "./tutor-check"
 import { DatabaseSync } from 'node:sqlite'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'

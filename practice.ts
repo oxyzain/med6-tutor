@@ -1,7 +1,7 @@
 import type {Study,Book,Step} from './lesson'
 export type Records=Record<string,{study:Study,time:number,dirty?:boolean}>
 export type Score=NonNullable<Study["reviews"]>[string]
-export type Challenge=Pick<Step,'question'|'options'|'why'|'answer'>
+export type Challenge=Pick<Step,'question'|'options'|'why'|'answer'|'evidence'>
 export type Entry={book:Book,i:number}
 export const dayAt=(time=Date.now())=>Math.floor((time+10800000)/86400000)
 export const dateOf=(d:number)=>new Intl.DateTimeFormat('ar-IQ',{month:'short',day:'numeric',timeZone:'UTC'}).format(new Date(d*86400000))
@@ -45,6 +45,18 @@ export const bank:Challenge[]=[
 export function challenge(b:Book,i:number,hard:boolean):Challenge{
  const s=b.steps[i];if(!hard)return s
  if(b.id==='migraine')return bank[i]
+ if(s.evidence){
+   const i=s.evidence.focus
+   const peer=b.steps.find(x=>x.term!==s.term&&x.layout===s.layout&&x.points[i]&&
+     !s.points.some(p=>p.toLowerCase()===x.points[i].toLowerCase()))
+   if(!peer||s.points[i].endsWith("…")||peer.points[i].endsWith("…"))return s
+   const options=[s.points[i],peer.points[i]]
+   const answer=(s.term.length+i)%2
+   if(answer)options.reverse()
+   return {question:"بالرجوع إلى «"+s.term+"» بصفحة "+s.page+"، شنو العبارة المرتبطة بيه؟",options,answer,
+     why:"«"+s.points[i]+"» وردت بصفحة "+s.page+"، سطر "+s.evidence.lines[i]+". الخيار الآخر يخص «"+peer.term+"» بصفحة "+peer.page+".",
+     evidence:{...s.evidence,kind:"recall"}}
+ }
  const terms=[...new Set(b.steps.map(a=>a.term).filter(t=>t.toLowerCase()!==s.term.toLowerCase()))].slice(0,3)
  if(!terms.length)return {...s,options:[...s.options].reverse(),answer:s.options.length-1-s.answer}
  const n=(i+1)%(terms.length+1);terms.splice(n,0,s.term)

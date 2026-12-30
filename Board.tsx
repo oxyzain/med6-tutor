@@ -4,7 +4,7 @@ import type { PointerEvent as P } from 'react';
 import type {Step} from "./lesson";
 import {Square,Eraser,Bookmark,PenLine,Undo2,Trash2,Maximize,Minimize,Play,Pause,RotateCcw,Volume2,VolumeX,SkipForward,SkipBack,Hand,Highlighter,Check,Headphones} from "lucide-react";
 import {useReader} from "./Reader"
-import {nextRate} from "./speech"
+import {nextRate,voiceParts} from "./speech"
 import Chalk from './Chalk';
 import MapBoard from "./MapBoard"
 import {cues} from "./doctor"
@@ -12,8 +12,9 @@ export type Playback={restart:()=>void,resume:()=>void,pause:()=>void,slow:()=>v
 type Ink={width?:number,color:string,d:string,high:boolean};
 const fmt=(s:number)=>Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");
 const inks=["#1e5cb4","#d64840","#087863"];
-type Props={track:string,speech:string,variant:string,control:Ref<Playback>,original:boolean,at:number,step:Step,storage:string,mark:boolean,onMark:()=>void,onEnd:()=>void,onGo:(i:number)=>void,count:number,halt:boolean,wide:boolean,onWide:()=>void}
-export default function Board({track,speech,variant,control,original,at,step,storage,mark,onMark,onEnd,onGo,count,halt,wide,onWide}:Props){
+type Props={track:string,speech:string,simple:boolean,nextStep?:Step,variant:string,control:Ref<Playback>,original:boolean,at:number,step:Step,storage:string,mark:boolean,onMark:()=>void,onEnd:()=>void,onGo:(i:number)=>void,count:number,halt:boolean,wide:boolean,onWide:()=>void}
+export default function Board({track,speech,simple,nextStep,variant,control,original,at,step,storage,mark,onMark,onEnd,onGo,count,halt,wide,onWide}:Props){
+ const plan=step.evidence?{parts:voiceParts(step,simple),next:nextStep?.evidence?voiceParts(nextStep):undefined}:{}
  const [pen,setPen]=useState(-1),[paths,setPaths]=useState<Ink[]>([]),[undo,setUndo]=useState<Ink[]>([]);
  const [width,size]=useState(1),[penOnly,stylus]=useState(false)
  const live=useRef<Ink[]>([])
@@ -24,7 +25,7 @@ export default function Board({track,speech,variant,control,original,at,step,sto
  restart:()=>{rewind();if(!playing)play(true)},
  slow:()=>{setSpeed(.8);try{localStorage.setItem("m6-rate",".8")}catch{}
  if(track&&audio.current){audio.current.playbackRate=.8;audio.current.play().catch(()=>setError("اضغط تشغيل."))}
- else reader.speak({text:speech,finish:onEnd,stage:setLive,speed:.8,from:where.current,position:i=>{where.current=i}})}
+ else reader.speak({...plan,text:speech,finish:onEnd,stage:setLive,speed:.8,from:where.current,position:i=>{where.current=i}})}
  }))
  const [playing,setPlaying]=useState(false),[begun,setBegun]=useState(false),[t,setT]=useState(0),[speed,setSpeed]=useState(1),[muted,setMuted]=useState(false),[error,setError]=useState("");
  const audio=useRef<HTMLAudioElement>(null),active=useRef<number|null>(null),last=useRef([0,0]);
@@ -76,7 +77,7 @@ export default function Board({track,speech,variant,control,original,at,step,sto
  function play(force?:unknown){
  setError("");if(!track){
  if(force!==true&&(reader.busy||reader.prompt)){reader.stop();return}
- reader.speak({text:speech,finish:()=>{where.current=0;onEnd()},stage:setLive,speed,from:where.current,position:i=>{where.current=i}});return
+ reader.speak({...plan,text:speech,finish:()=>{where.current=0;onEnd()},stage:setLive,speed,from:where.current,position:i=>{where.current=i}});return
  }
  if(track&&audio.current){
  const el=audio.current;

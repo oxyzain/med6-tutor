@@ -1,3 +1,4 @@
+import {splitLectureText} from "./lecture"
 type OCR={recognize:(x:HTMLCanvasElement|File)=>Promise<{data:{text:string}}>,terminate:()=>Promise<void>}
 type OCRLib={createWorker:(langs:string[],mode:number,opt:object)=>Promise<OCR>}
 type Zip={unzipSync:(data:Uint8Array,opt:{filter:(item:{name:string,originalSize:number})=>boolean})=>Record<string,Uint8Array>}
@@ -47,6 +48,11 @@ async function office(data:Uint8Array,doc:boolean){
  const dom=new DOMParser().parseFromString(decoder.decode(xml[name]),"application/xml")
  const lines:string[]=[]
  for(const p of Array.from(dom.getElementsByTagNameNS("*","p"))){
+ if(!doc){
+   const shape=p.closest("sp")
+   const kind=shape?.getElementsByTagNameNS("*","ph")[0]?.getAttribute("type")
+   if(kind==="sldNum"||kind==="ftr"||kind==="dt")continue
+ }
  if(doc&&(p.getElementsByTagNameNS("*","lastRenderedPageBreak").length||Array.from(p.getElementsByTagNameNS("*","br")).some(b=>b.getAttribute("w:type")==="page"))&&lines.length)list.push(lines.splice(0).join("\n"))
  const line=Array.from(p.getElementsByTagNameNS("*","t")).map(t=>t.textContent).join("").trim()
  if(line)lines.push(line)
@@ -54,6 +60,23 @@ async function office(data:Uint8Array,doc:boolean){
  list.push(lines.join("\n"))
  }
  return list
+}
+type PdfWord={str?:string,hasEOL?:boolean,transform?:number[],height?:number}
+export function pdfText(items:PdfWord[]){
+ const rows:string[]=[]
+ let line="",y:number|undefined
+ for(const item of items){
+   const top=item.transform?.[5]
+   if(top!=null&&y!=null&&Math.abs(top-y)>Math.max(2,(item.height||10)*.65)){
+     if(line.trim())rows.push(line.trim())
+     line=""
+   }
+   if(item.str)line+=item.str+" "
+   if(item.hasEOL){if(line.trim())rows.push(line.trim());line=""}
+   if(top!=null)y=top
+ }
+ if(line.trim())rows.push(line.trim())
+ return rows.join("\n")
 }
 export async function readLecture(file:File,progress:(s:string)=>void,signal:AbortSignal){
  if(file.size>40*1024*1024)throw Error("الحد ٤٠ ميغابايت لكل ملف.")
@@ -83,7 +106,7 @@ export async function readLecture(file:File,progress:(s:string)=>void,signal:Abo
  for(let i=1;i<=doc.numPages;i++){
  abort(signal);progress("قراءة صفحة "+i+" من "+doc.numPages)
  const p=await doc.getPage(i),data=await p.getTextContent()
- let text=data.items.map((x:{str?:string,hasEOL?:boolean})=>(x.str||"")+(x.hasEOL?"\n":" ")).join("").trim()
+ let text=pdfText(data.items)
  if(text.replace(/\s/g,"").length<55){
  progress("قراءة صورة الصفحة "+i+" من "+doc.numPages)
  const view=p.getViewport({scale:1}),canvas=document.createElement("canvas")
@@ -98,7 +121,7 @@ export async function readLecture(file:File,progress:(s:string)=>void,signal:Abo
  p.cleanup();list.push(text)
  }
  }finally{await task.destroy()}
- }else if(ext==="md"||ext==="txt")list.push(...(await file.text()).split(/\f/))
+ }else if(ext==="md"||ext==="txt")list.push(...splitLectureText(await file.text()))
  else throw Error("الصيغة غير مدعومة.")
  abort(signal)
  if(!list.length||list.every(t=>!t.trim()))throw Error("ما لگيت نص مقروء. جرّب تصدير السلايدات كملف PDF أو ارفع صورة أوضح.")

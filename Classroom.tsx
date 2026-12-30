@@ -1,3 +1,5 @@
+import {digits,splitLectureText} from "./lecture"
+import {reference} from "./teach"
 "use client"
 import {useEffect,useState,useRef,useMemo,type ReactNode} from "react"
 import {BookOpen,CloudUpload,Info,Library,Link2,FileText,CheckCircle2,Play,GraduationCap,Headphones,
@@ -43,6 +45,7 @@ export default function Classroom(){
  const orig=book.id==="migraine",at=study.at,step=book.steps[at],n=book.steps.length
  const [mode,page]=useState<Mode>("home"),[panel,modal]=useState<Pane|null>(null),[night,dark]=useState(false),[wide,enlarge]=useState(false)
  const [search,query]=useState(""),[pasted,paste]=useState(""),[label,name]=useState(""),[err,warn]=useState(""),[working,progress]=useState(""),[drag,hover]=useState(false)
+ const [showRecall,revealRecall]=useState(false)
  const [simple,plain]=useState(false),[marked,select]=useState(""),[answer,choose]=useState(-1),[confidence,rate]=useState(-1),[revealed,reveal]=useState(false)
  const [result,feedback]=useState(""),[msg,say]=useState(""),[typed,edit]=useState(""),[heard,listen]=useState(""),[listening,mic]=useState(false)
  const [dest,target]=useState(-1),[toDelete,remove]=useState(""),[hint,tip]=useState(""),[linkVisible,display]=useState(false),[copied,copyState]=useState(false)
@@ -75,7 +78,7 @@ export default function Classroom(){
  function open(p:Pane|null){
  if(p){pause();stopMic()}
  query("");warn("");display(false);copyState(false);modal(p)
- if(p==="quiz"){choose(-1);rate(-1)}
+ if(p==="quiz"){choose(-1);rate(-1);revealRecall(false)}
  if(p==="index")select("")
  }
  function help(k:string){tip(k);open("help")}
@@ -106,8 +109,8 @@ export default function Classroom(){
  function setTheme(){try{localStorage.setItem("med6-theme",night?"day":"night")}catch{}dark(!night)}
  function add(item:Item){
  if(my.length>=499)throw Error("وصلت حد المكتبة. احتفظ بنسخة وافرغ مكان قبل رفع المزيد.")
- const twin=my.find(r=>r.book.title===item.book.title&&r.book.steps.length===item.book.steps.length&&r.book.steps.every((s,i)=>s.passage===item.book.steps[i].passage))
- if(twin){enter(twin);message("هاي المحاضرة موجودة. كمّلت من آخر مكان.");return}
+ const twin=my.find(r=>r.book.title===item.book.title&&r.book.steps.length===item.book.steps.length&&r.book.steps.every((s,i)=>s.term===item.book.steps[i].term&&s.page===item.book.steps[i].page&&s.passage===item.book.steps[i].passage))
+ if(twin&&!!twin.book.steps[0].evidence===!!item.book.steps[0].evidence){enter(twin);message("هاي المحاضرة موجودة. كمّلت من آخر مكان.");return}
  if(my.some(r=>r.book.title===item.book.title)){item.book.title=item.book.title.slice(0,95)+" · "+(my.length+1)}
  reset();modal(null);page("lesson");lib.change(s=>({active:item.book.id,rows:[item,...s.rows]}));window.scrollTo(0,0)
  if(accepted())startAudio(true)
@@ -129,7 +132,7 @@ export default function Classroom(){
  }
  function abort(){cancel.current?.abort();cancel.current=null;progress("");message("ألغيت القراءة. ما انضاف شي.")}
  function submitText(){
- try{warn("");if(accepted())unlock();add(prepare(pasted.split(/\f|^\[(?:صفحة|Page) +\d+\]/gim).filter(t=>t.trim()),label||""));paste("");name("")}catch(e){warn(textErr(e))}
+ try{warn("");if(accepted())unlock();add(prepare(splitLectureText(pasted),label||""));paste("");name("")}catch(e){warn(textErr(e))}
  }
  async function loadBackup(f:File){
  try{
@@ -258,7 +261,7 @@ export default function Classroom(){
  {!!current.skipped?.length&&<div className="banner"><ScanText/>ما طلع نص كافي من {current.skipped.length} صفحات. <button onClick={()=>open("source")}>تفاصيل</button></div>}
  <div className="studyColumns">
  <div className="mainBoard">
- <Board key={key+"-"+shown} track={rec?.url||""} speech={shown?step.simple:step.explain} variant={orig?"دكتور عراقي · صوت مولّد":"شرح صوتي اختياري"} original={orig} at={at} count={n} step={step} storage={"ink4-"+lib.id+"-"+key} mark={study.stars.includes(at)} onMark={toggleStar} onEnd={visit} onGo={go} halt={!!panel} wide={wide} onWide={()=>enlarge(!wide)} control={audio}/>
+ <Board key={key+"-"+shown} simple={shown} nextStep={book.steps[at+1]} track={rec?.url||""} speech={shown?step.simple:step.explain} variant={orig?"دكتور عراقي · صوت مولّد":"شرح صوتي اختياري"} original={orig} at={at} count={n} step={step} storage={"ink4-"+lib.id+"-"+key} mark={study.stars.includes(at)} onMark={toggleStar} onEnd={visit} onGo={go} halt={!!panel} wide={wide} onWide={()=>enlarge(!wide)} control={audio}/>
  <div className="nav4"><button className="secondary" disabled={at<=0} onClick={()=>go(at-1)}>السابق</button>
  <button className="simplify" onClick={()=>{pause();plain(!shown);reveal(true);if(orig||accepted())startAudio(true)}}><Lightbulb/>{shown?"الشرح الكامل":"ما فهمت"}</button>
  <button className="primary" onClick={()=>{visit();if(at+1<n)go(at+1);else open("review")}}>{at+1<n?"الجزء التالي":"أنهي الدرس"}</button></div>
@@ -267,7 +270,9 @@ export default function Classroom(){
  <div className="counter"><h2><BookOpen/>{shown?"بكلام أبسط":"شرح الفقرة"}</h2><How onPress={()=>help("explain")} label="عن الشرح"/></div>
  {guided==="guide"&&!revealed&&<b className="guide">بسّطناها حسب آخر محاولة</b>}
  <div className="content4">
- {orig?<p>{rec?.text||(shown?step.simple:step.explain)}</p>:<>
+ {orig?<p>{rec?.text||(shown?step.simple:step.explain)}</p>:step.evidence?<>{(shown?step.simple:step.explain).split("\n").map((line,i)=><p className="fact4" key={i}>{line}</p>)}
+ {analysis.abbr.map(t=><p className="meaning4" dir="ltr" key={t}><b>{t}</b> · {glossary[t]}</p>)}
+ <Meaning key={key} lines={analysis.list}/></>:<>
  <div className="focusNote"><b>{analysis.aim}</b><p>{analysis.ask}</p></div>
  {shown?<><p className="arabicSmall">خلّ نثبت سطر واحد. اقراه، بعدين حاول تگوله من ذاكرتك.</p><p dir="auto">{step.simple.split("\n")[1]||step.simple}</p></>:<>
  {analysis.lead&&<p className="arabicSmall" dir="rtl">{analysis.lead}</p>}
@@ -277,7 +282,7 @@ export default function Classroom(){
  <Meaning key={key+shown} lines={shown?[step.simple.split("\n")[1]||step.simple]:analysis.list}/>
  </>}
  </div>
- <button className="source4" onClick={()=>open(orig?"reference":"source")}><FileText/>{orig?"مصادر الدرس":"النص الأصلي · صفحة "+step.page}</button>
+ <button className="source4" onClick={()=>open(orig?"reference":"source")}><FileText/>{orig?"مصادر الدرس":step.evidence?"الدليل · "+reference(step.page!,step.evidence.lines):"النص الأصلي · صفحة "+step.page}</button>
  <div className="splitBtns"><button className="primary" onClick={()=>open("quiz")}><ClipboardCheck/>{guided==="deep"?"سؤال أصعب":"اختبرني"}</button>
  <button className="secondary" onClick={()=>open("tools")}><Layers3/>الأدوات</button></div>
  </section>
@@ -313,25 +318,31 @@ export default function Classroom(){
  <div className="counter"><b dir="auto">{book.title}</b><button onClick={()=>select(marked?"":"only")} className="simplify"><Bookmark/>{marked?"كل الأجزاء":"المحفوظات"}</button></div>
  <input type="search" aria-label="ابحث بالمحاضرة" placeholder="رقم صفحة أو مصطلح…" value={search} onChange={e=>query(e.target.value)}/>
  {marked&&study.stars.length===0&&<p>اضغط علامة الحفظ يم عنوان الجزء حتى تلگاه هنا.</p>}
- {book.steps.map((s,i)=>({s,i})).filter(({s,i})=>(!marked||study.stars.includes(i))&&(!search||(/^\d+$/.test(search)?s.page===search:clean(s.title+" "+s.term+" "+s.passage+" "+s.points.join(" ")).includes(clean(search))))).map(({s,i})=>
+ {book.steps.map((s,i)=>({s,i})).filter(({s,i})=>(!marked||study.stars.includes(i))&&(!search||(/^\d+$/.test(digits(search))?s.page===digits(search):clean(s.title+" "+s.term+" "+s.passage+" "+s.points.join(" ")).includes(clean(search))))).map(({s,i})=>
  <button key={i} onClick={()=>go(i)} className={"indexLine"+(i===at?" active":"")}><small>{i+1}</small><b dir="auto">{s.title}</b><span>ص {s.page}</span>{study.seen.includes(i)&&<CheckCircle2/>}</button>)}
  </>}
- {panel==="paste"&&<><p>ألصق نص المحاضرة مباشرةً. تگدر تخلي العنوان فارغ.</p><input placeholder="عنوان المحاضرة (اختياري)" aria-label="عنوان المحاضرة" maxLength={95} value={label} onChange={e=>name(e.target.value)}/><textarea aria-label="نص المحاضرة" placeholder="نص المحاضرة…" rows={8} dir="auto" value={pasted} onChange={e=>paste(e.target.value)} maxLength={650000}/><button className="primary" disabled={!pasted.trim()} onClick={submitText}>ابدأ الشرح</button></>}
+ {panel==="paste"&&<><p>ألصق النص. إذا تريده يحتفظ بأرقام الصفحات، اكتب [صفحة ١٢] بسطر مستقل قبل نص كل صفحة.</p><input placeholder="عنوان المحاضرة (اختياري)" aria-label="عنوان المحاضرة" maxLength={95} value={label} onChange={e=>name(e.target.value)}/><textarea aria-label="نص المحاضرة" placeholder="نص المحاضرة…" rows={8} dir="auto" value={pasted} onChange={e=>paste(e.target.value)} maxLength={650000}/><button className="primary" disabled={!pasted.trim()} onClick={submitText}>ابدأ الشرح</button></>}
  {panel==="mic"&&<><MicCheck before={()=>{pause();stopMic()}} fill={edit} expanded/><p>راجع نص السؤال قبل ترسله.</p><button className="primary" onClick={close}>ارجع للسؤال</button></>}
  {panel==="quiz"&&<>
  <div className="counter"><b>الجزء {at+1} · {guided==="deep"?"تحدّي":"تثبيت الفكرة"}</b><How onPress={()=>help("quiz")} label="مساعدة الاختبار"/></div>
  <h3 dir="auto" className="question4">{qa.question}</h3>
+ {qa.evidence?.kind==="self"&&!showRecall?<button className="primary" onClick={()=>revealRecall(true)}>اكشف الجواب</button>:<>
+ {qa.evidence?.kind==="self"&&answer<0&&<p className="filled" dir="auto">{qa.why}</p>}
  {qa.options.map((option,i)=><button className={"pick4 "+(answer>=0?i===qa.answer?"correct":i===answer?"incorrect":"":"")} key={i} onClick={()=>answerQuiz(i)} disabled={answer>=0}><span>{String.fromCharCode(i+65)}</span><b dir="auto">{option}</b>{answer>=0&&i===qa.answer&&<Check/>}</button>)}
- {answer>=0&&<><div className="filled" role="status"><strong>{answer===qa.answer?"صح.":"راجع هالنقطة."}</strong><p dir="auto">{qa.why}</p></div>
+ {answer>=0&&<><div className="filled" role="status"><strong>{qa.evidence?.kind==="self"?"تقييمك مسجّل.":answer===qa.answer?"صح.":"راجع هالنقطة."}</strong><p dir="auto">{qa.why}</p>{step.evidence&&<button className="simplify" onClick={()=>open("source")}>راجع الدليل بالمحاضرة</button>}</div>
  {confidence<0?<><b>شكد متأكّد من جوابك؟</b><div className="chips">{["خمنت","متردّد","متأكّد"].map((t,i)=><button key={i} onClick={()=>remember(i)}>{t}</button>)}</div></>:<p>موعد المراجعة {dateOf(study.reviews![at].due)}</p>}
- <button className="primary" onClick={()=>at+1<n?go(at+1):open("review")}>{at+1<n?"الجزء التالي":"شوف المراجعة"}</button></>}
+ <button className="primary" onClick={()=>at+1<n?go(at+1):open("review")}>{at+1<n?"الجزء التالي":"شوف المراجعة"}</button></>}</>}
  </>}
  {panel==="tools"&&<>{quickLinks}<button className="secondary" onClick={()=>open("mic")}><Mic/>فحص المايك وتفريغ السؤال</button><button className="secondary" onClick={()=>open("index")}><BookOpen/>فهرس المحاضرة</button></>}
  {panel==="note"&&<><p>ملاحظتك تنحفظ ويّا هالجزء.</p><textarea aria-label="ملاحظاتي" rows={6} dir="auto" maxLength={5000} placeholder="اكتب اللي تريد ترجعله…" value={study.notes[at]||""} onChange={e=>update({notes:{...study.notes,[at]:e.target.value}})}/><button className="primary" onClick={close}>تم</button></>}
  {panel==="cards"&&<Cards book={book} study={study} apply={update} go={go}/>}
  {panel==="clinic"&&<Clinic study={study} save={(i,score)=>{const old=rows.find(r=>r.book.id==="migraine")!.study.cases||{};update({cases:{...old,[i]:{day:dayAt(),score,attempts:(old[i]?.attempts||0)+1}}},"migraine")}} jump={i=>enter(rows.find(r=>r.book.id==="migraine")!,i)}/>}
- {panel==="source"&&<><h3>النص المقروء من صفحة {step.page}</h3><p className="raw4" dir="auto">{book.steps.filter(part=>part.page===step.page).map(part=>part.passage).join("\n\n")}</p>
- <small>راجع الرسم والجداول والأرقام بالملف الأصلي. القراءة الآلية ممكن تخطئ.</small>
+ {panel==="source"&&<><h3>المقاطع المستخرجة من صفحة {step.page}</h3>{book.steps.filter(part=>part.page===step.page).map((part,i)=><section key={i}>
+ {part.evidence&&<b dir="auto">{part.term}</b>}
+ {part.passage?.split("\n").map((line,j)=><p key={j} className={part===step?"raw4 filled":"raw4"} dir="auto">
+ {part.evidence&&<small>سطر {part.evidence.lines[j]} · </small>}{line}</p>)}
+ </section>)}
+ <small>أرقام السطور تخصّ النص المستخرج. راجع الرسم والجداول والأرقام بالملف الأصلي.</small>
  {!!current.skipped?.length&&<p>صفحات ما طلع منها نص كافي · {current.skipped.join("، ")}</p>}</>}
  {panel==="reference"&&<>{byStep[at].map(i=><a className="rowlink" key={i} href={sources[i][1]} target="_blank" rel="noreferrer">{sources[i][0]}</a>)}</>}
  {panel==="review"&&<>
