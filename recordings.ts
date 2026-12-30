@@ -64,8 +64,16 @@ async function decode(blob:unknown){
  if(!samples.some(x=>Math.abs(x)>.003))throw Error("المقطع صامت.")
  return samples
 }
+// Some WebKit private stores reject Blob values. Store transferable bytes instead,
+// while keeping the reader compatible with clips created by earlier development builds.
+async function readBlob(key:string){
+ const value=await record(key)
+ if(value instanceof Blob)return value
+ if(value&&typeof value==="object"&&"bytes" in value&&value.bytes instanceof ArrayBuffer&&"type" in value&&typeof value.type==="string")
+  return new Blob([value.bytes],{type:value.type})
+}
 async function savedClip(key:string){
- const entry=await record(key)
+ const entry=await readBlob(key)
  if(entry===undefined)return
  try{return await decode(entry)}catch{return}
 }
@@ -148,8 +156,8 @@ export async function prepareTutor(source:Item,scope:string,t:Tutor,signal:Abort
     const blob=await (t.engine==="local"?local.synth(d):provider!.synth(d))
     signal.throwIfAborted()
     await decode(blob)
-    await record(key,blob)
-    const copy=await record(key)
+    await record(key,{bytes:await blob.arrayBuffer(),type:blob.type})
+    const copy=await readBlob(key)
     if(!(copy instanceof Blob)||copy.size!==blob.size||copy.type!==blob.type)throw Error(dbError)
     await decode(copy)
    }

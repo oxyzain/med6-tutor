@@ -493,3 +493,7 @@ dialog.clinicDialog{width:655px;max-height:92dvh}
 .student .tutorText summary{color:var(--brand);font-weight:600;cursor:pointer;padding:.4rem 0}
 .student .tutorText p{font-size:1.12rem}
 .student .setup button,.student .labAction button{min-height:44px}
+
+.student .landing>.labAction{margin-top:1.2rem}
+.student .studyRoom>.labAction{margin-bottom:1rem}
+.student .setup input[type=checkbox]{flex-shrink:0}

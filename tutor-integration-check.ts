@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import {prepare} from "./prepare"
 import {sourceFor,deliveryTone,localDelivery,validateTeaching,vocalized} from "./teaching-plan"
-import {freeGuest,loadPuter} from "./puter"
+import {checkAccount,checkAllowance,loadPuter} from "./puter"
 import {starter,hydrate} from "./shelf"
 import {stepSchema} from "./lesson"
 
@@ -45,8 +45,23 @@ assert.deepEqual(hydrate(two),two)
 assert.throws(()=>loadPuter(false))
 assert.throws(()=>loadPuter(true)) // outside the private preview, even if consent is passed
 const balance={monthUsageAllowance:1,remaining:1}
-assert.doesNotThrow(()=>freeGuest(true,balance))
-for(const bad of [false,undefined,1,"true"])assert.throws(()=>freeGuest(bad,balance))
-for(const remaining of [-1,0,NaN,Infinity,2])assert.throws(()=>freeGuest(true,{...balance,remaining}))
-assert.throws(()=>freeGuest(true))
+assert.doesNotThrow(()=>checkAllowance(balance))
+assert.doesNotThrow(()=>checkAccount({is_temp:true}))
+assert.throws(()=>checkAccount({is_temp:false,subscribed:false}))
+assert.doesNotThrow(()=>checkAccount({is_temp:false,subscribed:false},true))
+for(const bad of [{},{is_temp:false},{is_temp:true,subscribed:true},{is_temp:false,subscribed:true},{is_temp:false,subscribed:false,paid_storage:1}])assert.throws(()=>checkAccount(bad,true))
+for(const remaining of [-1,0,NaN,Infinity,2])assert.throws(()=>checkAllowance({...balance,remaining}))
+assert.throws(()=>checkAllowance())
 console.log("PASS delivery, clinical quiz, source and unit invariants, vocalization, private-guest and quota gates (offline)")
+
+import {readingAid} from "./vocalized"
+import {scripts} from "./doctor"
+for(const kind of ["h","e"] as const){
+ const unmark=(s:string)=>s.replace(/[\u064b-\u065f]/gu,"")
+ assert.equal(readingAid[kind].length,8)
+ readingAid[kind].forEach((line,i)=>{
+  assert.equal(unmark(line),unmark(scripts[kind][i]))
+  assert(vocalized(line))
+ })
+}
+console.log("PASS all 16 reading aids preserve the exact original wording")

@@ -20,3 +20,8 @@
 - Connect the authenticated Puter route to existing lesson uploads, with explicit consent, a text option, contextual Iraqi delivery, exact evidence checks and a validated English quiz. Live guest authentication stopped at the sign-in form. Cloud inference and dialect quality remain unverified.
 - Add a local reader route with separate saved lessons, actual decoded clips, resume, repair and timed highlighting. Preserve source lessons and their study records.
 - Add client and real browser tests. Verified local playback, reload, two browser engines and isolated local profiles. No merge, paid activation or student release.
+
+## 2026-12-30 · Owner-only preview 1 and WebKit audio recovery
+- Store recordings as bytes to support WebKit storage and preserve compatibility with earlier blobs. Replayed and repaired real audio in two engines. Keep prepared lessons out of legacy vault writes.
+- Added marked Iraqi transcripts for all 16 original recordings, a synthetic preparation exercise, contextual local readings and a separate opt-in for an existing free Puter account. Preserve the original lesson and study data.
+- Verified the restricted deployment, anonymous denial, hosted samples, document imports, local library isolation and progress restoration. The local reader shortened syncope during listening. Cloud generation, professional voice acceptance and physical iPad testing remain open. No student deployment or paid service.

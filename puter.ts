@@ -3,11 +3,12 @@ import {privatePreview} from "./shelf"
 import {instructions,sourceFor,validateTeaching} from "./teaching-plan"
 import type {Step} from "./lesson"
 
+type Account={is_temp?:boolean,subscribed?:boolean,paid_storage?:number}
 type API={
  auth:{
   isSignedIn:()=>boolean
-  signIn:(options:{attempt_temp_user_creation:true})=>Promise<unknown>
-  getUser:()=>Promise<{is_temp?:boolean}>
+  signIn:(options:{attempt_temp_user_creation:boolean})=>Promise<unknown>
+  getUser:()=>Promise<Account>
   getMonthlyUsage:()=>Promise<{allowanceInfo?:{remaining:number,monthUsageAllowance:number}}>
  }
  ai:{
@@ -39,33 +40,43 @@ async function bounded<T>(request:Promise<T>,signal:AbortSignal,ms:number):Promi
   const cancel=()=>{finish();reject(signal.reason)}
   const timer=setTimeout(()=>{finish();reject(Error("انتهى وقت الانتظار. قد يكتمل الطلب الجاري عند المزوّد. ما أعدنا إرساله."))},ms)
   signal.addEventListener("abort",cancel,{once:true})
-  request.then(v=>{finish();resolve(v)},()=>{finish();reject(Error("ما اكتمل طلب Puter. تحقّق من توفّر جلسة الضيف والحصّة المجانية. ماكو دفع أو إعادة تلقائية."))})
+  request.then(v=>{finish();resolve(v)},()=>{finish();reject(Error("ما اكتمل طلب Puter. تحقّق من توفّر جلسة Puter والحصّة المجانية. ماكو دفع أو إعادة تلقائية."))})
  })
 }
-export function freeGuest(temporary:unknown,info?:{remaining:number,monthUsageAllowance:number}){
- if(temporary!==true)throw Error("التجربة تقبل جلسة ضيف مؤقتة فقط. أوقفنا الطلب قبل استخدام أي حساب شخصي.")
+// Never promote a guest attempt to personal access. An existing free account requires
+// separate permission and a declaration of no purchased credits (not exposed by this API).
+export function checkAccount(user:Account,allowPersonal=false){
+ const guest=user?.is_temp===true
+ const personal=allowPersonal&&user?.is_temp===false&&user.subscribed===false
+ if(!(guest||personal)||user.subscribed===true||(user.paid_storage??0)>0)
+  throw Error("ما تأكّدنا من جلسة مجانية مسموحة. توقّفنا قبل إرسال النص.")
+}
+export function checkAllowance(info?:{remaining:number,monthUsageAllowance:number}){
  if(!info||!Number.isFinite(info.remaining)||!Number.isFinite(info.monthUsageAllowance)||
    info.remaining<=0||info.monthUsageAllowance<=0||info.remaining>info.monthUsageAllowance)
   throw Error("ما قدرنا نتأكّد من الحصّة المجانية. توقفنا قبل التوليد.")
 }
-async function check(api:API,signal:AbortSignal){
+async function check(api:API,signal:AbortSignal,personal:boolean){
  signal.throwIfAborted()
- if(!privatePreview||!api.auth.isSignedIn())throw Error("جلسة الضيف غير متاحة. ما أرسلنا نص جديد.")
+ if(!privatePreview||!api.auth.isSignedIn())throw Error("جلسة Puter غير متاحة. ما أرسلنا نص جديد.")
  const user=await bounded(api.auth.getUser(),signal,18000)
- if(user?.is_temp!==true)throw Error("Puter ما وفّر جلسة ضيف مؤقتة. ما راح نستخدم حسابك الشخصي.")
+ checkAccount(user,personal)
  const meter=await bounded(api.auth.getMonthlyUsage(),signal,18000)
- freeGuest(user.is_temp,meter?.allowanceInfo)
+ checkAllowance(meter?.allowanceInfo)
  signal.throwIfAborted()
 }
 // Call directly from a tap after loading the SDK so Safari can open its authorization window.
-export async function guestSession(api:API,signal:AbortSignal,consent:boolean){
+export async function puterSession(api:API,signal:AbortSignal,consent:boolean,personal=false){
  if(!privatePreview||!consent)throw Error("نحتاج موافقتك أولاً.")
  signal.throwIfAborted()
- if(!api.auth.isSignedIn())await bounded(api.auth.signIn({attempt_temp_user_creation:true}),signal,75000)
- await check(api,signal)
+ if(!api.auth.isSignedIn()){
+  try{await bounded(api.auth.signIn({attempt_temp_user_creation:!personal}),signal,75000)}
+  catch{throw Error("ما اكتملت المصادقة مع Puter. ما أرسلنا المحاضرة. تگدر تكمّل محلياً.")}
+ }
+ await check(api,signal,personal)
  return {
   async teach(step:Step){
-   await check(api,signal)
+   await check(api,signal,personal)
    const result=await bounded(api.ai.chat([
     {role:"system",content:instructions},
     {role:"user",content:JSON.stringify(sourceFor(step))}
@@ -73,7 +84,7 @@ export async function guestSession(api:API,signal:AbortSignal,consent:boolean){
    return validateTeaching(step,result.message?.content)
   },
   async synth(d:Delivery){
-   await check(api,signal)
+   await check(api,signal,personal)
    const performance={playful:"Warm, slight smile on the mnemonic, no laughter.",firm:"Brief, crisp emphasis on the contrast. Never shout.",serious:"Precise and sober. Slow down before a number, unit or negation.",calm:"Calm, patient, pause after the question."}
    const audio=await bounded(api.ai.txt2speech(d.speech,{
     provider:"gemini",model:"gemini-3.8-flash-lite-tts",voice:"Charon",

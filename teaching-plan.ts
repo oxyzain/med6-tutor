@@ -89,19 +89,36 @@ export function validateTeaching(step:Step,raw:unknown):Step{
  return result.data
 }
 
+// Reviewed pronunciations for literal terms that can be recognized without inferring a diagnosis.
+const spokenTerms:Record<string,string>={
+ "palpitations":"خَفَقَانْ بِالْقَلْبْ", "chest pain":"أَلَمْ بِالصَّدْرْ", "syncope":"فِقْدَانْ وَعِي مُؤَقَّتْ",
+ "shortness of breath":"ضِيقْ بِالنَّفَسْ", "nausea":"لَوْعَةْ", "vomiting":"تَقَيُّؤْ",
+ "fever":"حُمَّى", "fatigue":"تَعَبْ", "weakness":"ضَعْفْ", "dizziness":"دَوْخَةْ",
+ "numbness":"خَدَرْ", "cough":"سُعَالْ", "abdominal pain":"أَلَمْ بِالْبَطَنْ"
+}
+function spokenObservation(quote:string){
+ const text=quote.toLowerCase().replace(/[.]$/,"")
+ const absent=text.match(/^(?:no|without) (.+)$/)?.[1]||text.match(/^(.+?) (?:is|was) absent$/)?.[1]
+ if(absent&&Object.hasOwn(spokenTerms,absent))
+  return quote+" دِيرْ بَالَكْ عَالنَّفْيْ. مَاكُو "+spokenTerms[absent]+". سَمَعْتْ شْلُونْ كِلْمَةْ وَحْدَةْ غَيَّرَتْ الْمَعْنَى؟"
+ const symptom=text.match(/^(?:the |a )?patient (?:reports|presents with|complains of|describes) (.+)$/)?.[1]
+ if(symptom&&Object.hasOwn(spokenTerms,symptom))
+  return "شِنُو شَكْوَى الْمَرِيضْ؟ يِشْتَكِي مِنْ "+spokenTerms[symptom]+". "+quote
+ return ""
+}
 // Hand-vocalized Iraqi prompts. Source words remain verbatim, including unvocalized Arabic.
 export function localDelivery(step:Step):Delivery[]{
  return sourceFor(step).rows.map(({quote,tone},i)=>{
   const v=interpret(quote)
   const prompt=tone==="serious"?"نِقْرَاهَا بِهُدُوءْ، وَنِنْتَبِهْ لِكُلّ شَرْطْ.":
-    tone==="firm"&&v.type==="negative"?"دِيرْ بَالَكْ عَالنَّفْيْ. شِيلَهْ، وَشُوفْ شْلُونْ يِنْگِلِبْ الْمَعْنَى.":
+    tone==="firm"&&v.type==="negative"?"دِيرْ بَالَكْ عَالنَّفْيْ. إِذَا شِلْنَاهْ، يِتْغَيَّرْ الْمَعْنَى.":
     tone==="firm"?"رَكِّزْ وِيَّايْ. شِنُو الْفَرْقْ بَيْنَاتْهُمْ؟":
     tone==="playful"?"لَا تْخَلِّي الْوَرَقَةْ تِمْتَحِنْ بَدَالَكْ! غَطِّيهَا وَجَرِّبْ تِتْذَكَّرْ.":
     v.type==="possible"?"هِنَا عَدْنَا اِحْتِمَالْ. شِنُو اللِّي نِگْدَرْ نِسْتَنْتِجَهْ؟":
     v.type==="cause"?"خَلِّي السَّبَبْ بِبَالَكْ. شِنُو يِصِيرْ وَرَاهْ؟":
     v.type==="duration"?"شْگَدْ تِطُولْ؟ گُولْ الرَّقَمْ وَالْوَحْدَةْ سَوَهْ.":
     i?"هَسَّهْ، شْلُونْ تِرْبُطْهَا بِاللِّي قَبْلَهَا؟":"خَلّ نِبْدَا بِهَالْفِكْرَةْ. شِنُو نِفْهَمْ مِنْهَا؟"
-  const speech=prompt+" "+quote
+  const speech=spokenObservation(quote)||prompt+" "+quote
   if(speech.length>620)throw Error("السطر طويل للصوت. قسّمه حتى ما ينقص منّه شي.")
   return {tone,speech,pause:pauses[tone]}
  })

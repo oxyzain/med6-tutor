@@ -42,7 +42,7 @@ def serve(route):
     route.fulfill(body=data,content_type=mime,status=status,headers=headers)
 def new():
     c=b.new_context(**pw.devices["iPad Pro 11"])
-    c.route("**/*",serve)
+    c.route(re.compile(r"^https?://"),serve)
     p=c.new_page()
     p.set_default_timeout(12000)
     p.on('pageerror',lambda e: errors.append(str(e)[:180]))

@@ -16,6 +16,7 @@ import {useReader} from "./Reader"
 import {readLecture} from "./ingest"
 import {prepare,explain} from "./prepare"
 import {evidence,personal} from "./answers"
+import {readingAid} from "./vocalized"
 import {doctor} from "./doctor"
 import {accepted,glossary,unlock} from "./speech"
 import {sources,byStep,migraine} from "./migraine"
@@ -295,6 +296,7 @@ export default function Classroom(){
  <Meaning key={key+shown} lines={shown?[step.simple.split("\n")[1]||step.simple]:analysis.list}/>
  </>}
  </div>
+ {orig&&<details key={key+"-"+shown} className="tutorText"><summary>نصّ التسجيل بالتشكيل</summary><p lang="ar-IQ">{readingAid[shown?"e":"h"][at]}</p></details>}
  {step.delivery&&!shown&&<details className="tutorText"><summary>نصّ الإلقاء</summary>{step.delivery.map((d,i)=><div key={i}><small>{i+1} · {({calm:"هادئ",firm:"حازم",serious:"جادّ",playful:"مَرِح"})[d.tone]}</small><p dir="rtl">{d.speech}</p></div>)}</details>}
  <button className="source4" onClick={()=>open(orig?"reference":"source")}><FileText/>{orig?"مصادر الدرس":step.evidence?"الدليل · "+reference(step.page!,step.evidence.lines):"النص الأصلي · صفحة "+step.page}</button>
  <div className="splitBtns"><button className="primary" onClick={()=>open("quiz")}><ClipboardCheck/>{guided==="deep"?"سؤال أصعب":"اختبرني"}</button>

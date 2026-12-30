@@ -22,7 +22,7 @@ export function hydrate(data:unknown):Shelf{
  return v
 }
 // Legacy readers reject the entire vault if any step has fewer than three points.
-export const legacyReadable=(s:Shelf)=>s.rows.every(r=>r.book.steps.every(step=>step.points.length===3))
+export const legacyReadable=(s:Shelf)=>s.rows.every(r=>!r.book.tutor&&r.book.steps.every(step=>step.points.length===3))
 export const privatePreview=typeof document!=="undefined" && document.querySelector('meta[name="med6-lab"]')!==null
 export const hex=(value:Uint8Array)=>Array.from(value,b=>b.toString(16).padStart(2,"0")).join("")
 export const newKey=()=>hex(crypto.getRandomValues(new Uint8Array(64)))

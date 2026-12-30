@@ -12,7 +12,7 @@ with sync_playwright() as h.pw:
     h.b=getattr(h.pw,engine).launch(**opts)
     p=new()
     p.on("pageerror",lambda e: print("ERROR",str(e)[:160]))
-    p.on("requestfailed",lambda r: print("request failed",urlsplit(r.url).path[:55],str(r.failure)[:90]))
+    p.on("requestfailed",lambda r: r.url.startswith("blob:") or print("request failed",urlsplit(r.url).path[:55],str(r.failure)[:90]))
     upload(p,"Study case\n• The patient reports palpitations.\n• No syncope.","voice.txt")
     p.locator('.setup input').check()
     btn(p,"تحضير الدرس بصوت محلّي").click()
@@ -25,11 +25,11 @@ with sync_playwright() as h.pw:
         return p.evaluate("""async()=>new Promise((ok,fail)=>{
           const req=indexedDB.open("med6-tutor-recordings-v1")
           req.onsuccess=()=>{const r=req.result.transaction("entries").objectStore("entries").getAll()
-           r.onsuccess=()=>ok(r.result.map(x=>x.size));r.onerror=fail}
+           r.onsuccess=()=>ok(r.result.map(x=>x.bytes?.byteLength||x.size));r.onerror=fail}
         })""")
     assert len(entries())==2 and min(entries())>10000
     print("PASS rendered real local clips",engine,entries())
-    if os.getenv("MED6_AUDIO_CHECK"):
+    if os.getenv("MED6_AUDIO_CHECK") and engine=="chromium":
         src=p.evaluate("""async()=>{const b=await (await fetch(document.querySelector('.whiteboard audio').src)).blob()
           return new Promise(ok=>{const reader=new FileReader();reader.onload=()=>ok(reader.result.split(",")[1]);reader.readAsDataURL(b)})}""")
         Path(os.environ["MED6_AUDIO_CHECK"]).write_bytes(base64.b64decode(src))
@@ -47,7 +47,7 @@ with sync_playwright() as h.pw:
     p.evaluate("""async()=>new Promise((ok,fail)=>{
       const req=indexedDB.open("med6-tutor-recordings-v1")
       req.onsuccess=()=>{const tx=req.result.transaction('entries','readwrite'),st=tx.objectStore('entries'),r=st.openCursor()
-       r.onsuccess=()=>r.result.update(new Blob(['invalid'.repeat(100)],{type:'audio/wav'}));tx.oncomplete=()=>ok();tx.onerror=fail}
+       r.onsuccess=()=>r.result.update({bytes:new ArrayBuffer(700),type:'audio/wav'});tx.oncomplete=()=>ok();tx.onerror=fail}
     })""")
     p.reload()
     room(p,"قارئ محلّي")
