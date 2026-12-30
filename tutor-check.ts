@@ -14,3 +14,38 @@ assert.equal(clean(...samples.cardiology).some(s=>s.includes("Week")),false)
 assert.equal(pdfText([{str:"Clinical",transform:[1,0,0,1,0,80]},{str:"features",hasEOL:true},{str:"Nausea",transform:[1,0,0,1,0,60]},{str:"١٢",transform:[1,0,0,1,0,0]}]),"Clinical features\nNausea\n١٢")
 assert.throws(()=>cleanLecture(Array(251).fill("x")))
 console.log("PASS slide cleanup, goals, mixed pages, OCR numbers, units and PDF line boundaries")
+
+import {prepare} from "./prepare"
+import {hydrate,starter} from "./shelf"
+import {noise} from "./tutor-samples"
+const demo=prepare(samples.demo,"Demo.pdf")
+assert.equal(demo.book.steps.length,8)
+assert.equal(demo.book.steps[0].term,"Migraine")
+assert(demo.book.steps[0].points.includes("Nausea"))
+const info=prepare(["Learning Objectives\n• List findings.","Clinical features\n• Cough\n١٢\n• No fever.","Pathophysiology","Mechanism\nA leads to B."],"Test")
+assert.deepEqual(info.book.steps[0].points,["Cough","No fever."])
+assert.deepEqual(info.book.steps.map(s=>s.page),["2","4"])
+assert.deepEqual(info.book.steps[0].evidence?.lines,[2,4])
+assert.throws(()=>prepare(["Pathophysiology","Learning objectives\n• Define pain."],"x"))
+for(const pages of Object.values(samples)){
+  const {book}=prepare(pages,"Example")
+  for(const step of book.steps){
+    assert(step.points.length>=1&&step.points.length<=3)
+    assert(![step.term,...step.points].some(p=>noise.test(p)),step.term)
+    assert(step.evidence)
+    assert(step.evidence.lines.every(n=>pages[+step.page!-1].split("\n")[n-1]))
+  }
+}
+const old=structuredClone(demo)
+delete old.book.steps[0].evidence
+delete old.book.steps[0].enhanced
+old.book.excerpt=true
+old.study.notes[0]="دفتري"
+old.study.at=1
+old.study.stars=[1]
+old.study.seen=[0]
+const library=starter()
+library.rows.unshift(old,info)
+library.active=old.book.id
+assert.deepEqual(hydrate(library),library)
+console.log("PASS source lines, sparse slides, eight demo concepts and legacy study state")
