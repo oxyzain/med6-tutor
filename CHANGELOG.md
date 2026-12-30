@@ -8,3 +8,6 @@
 ## 2026-12-30 — tutor persona requirements
 - Record owner-approved dynamic Iraqi teaching tone and professionally vocalized Arabic narration, with pronunciation and native-listener acceptance criteria in HANDOFF.md.
 - Documentation only; no runtime change or deployment.
+
+## 2026-12-30 — isolated Puter pilot
+- Added two-row synthetic text-to-structured-lesson-to-audio pilot and consent-gated browser shell in `experiments/puter-pilot/`. Nine mock unit tests passed; live Puter, browser shell and real storage not tested. No production integration or deployment.
