@@ -1,6 +1,6 @@
 "use client"
 import {useEffect,useRef,useState} from "react"
-import {privatePreview,disk,starter,storageId,valid,vault,newKey,Fault,hydrate,type Saved,type Shelf} from "./shelf"
+import {privatePreview,disk,starter,storageId,valid,vault,newKey,Fault,hydrate,afterUnlink,type Saved,type Shelf} from "./shelf"
 const errorText=(e:unknown)=>e instanceof Error&&/[ء-ي]/.test(e.message)?e.message:"تعذّر الاتصال. تأكد من الإنترنت وجرّب مرّة ثانية."
 type State={key:string,id:string,revision:number,dirty:boolean,shelf:Shelf}
 const empty=():State=>({key:"",id:"guest",revision:0,dirty:false,shelf:starter()})
@@ -113,16 +113,26 @@ export function useShelf(){
  finally{lock(false)}
  }
  async function remove(){
- if(uploading.current||!value.current.key)return
+ if(privatePreview||uploading.current||!value.current.key)return
  lock(true);clearTimeout(queue.current)
  const here=value.current
  try{
+ const guest=await disk("guest").catch(()=>{throw Error("تعذّر فتح مكتبتك المحلية. ما ألغينا الرابط.")})
+ const shelf=afterUnlink(here.shelf,guest)
+ // Confirm the current study data is durable before removing its remote copy.
+ await disk(here.id,{revision:here.revision,dirty:here.dirty,shelf:here.shelf})
+   .catch(()=>{throw Error("ما تمّ حفظ دروسك على الجهاز. ما ألغينا الرابط.")})
  await vault(here.key,"DELETE",here.revision)
- await disk(here.id,null).catch(()=>localWarn(true))
  remember("");clash.current=false;setConflict(false);warn("")
- const old=await disk("guest").catch(()=>undefined)
- const rows=[...here.shelf.rows,...(old?.shelf.rows||[]).filter(b=>!here.shelf.rows.some(r=>r.book.id===b.book.id))]
- value.current={...empty(),shelf:{...here.shelf,rows}};slot.current="";save()
+ value.current={...empty(),shelf};slot.current="";refresh()
+ try{
+  await disk("guest",{shelf,revision:0,dirty:false})
+  await disk(here.id,null)
+  localWarn(false)
+ }catch{
+  localWarn(true)
+  warn("انلغى الرابط وتعذّر إكمال الحفظ المحلّي. نزّل نسخة من المكتبة قبل إغلاق الصفحة.")
+ }
  }catch(e){warn(errorText(e))}
  finally{lock(false)}
  }

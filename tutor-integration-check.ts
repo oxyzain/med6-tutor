@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import {prepare} from "./prepare"
 import {sourceFor,deliveryTone,localDelivery,localReaderInput,validateTeaching,vocalized} from "./teaching-plan"
 import {checkAccount,checkAllowance,loadPuter} from "./puter"
-import {starter,hydrate} from "./shelf"
+import {starter,hydrate,afterUnlink} from "./shelf"
 import {stepSchema} from "./lesson"
 
 const example=prepare(["Study case\n• No syncope.\n• The example uses 0.5 mg."],"Session")
@@ -70,3 +70,16 @@ for(const kind of ["h","e"] as const){
  })
 }
 console.log("PASS all 16 reading aids preserve the exact original wording")
+
+const pending=starter()
+const prior=starter()
+prior.rows[0].time=42
+prior.rows[0].study={...prior.rows[0].study,notes:{0:"newer guest note"}}
+const guest={shelf:prior,revision:0,dirty:false}
+assert.equal(afterUnlink(pending,guest).rows[0].study.notes[0],"newer guest note")
+assert.throws(()=>afterUnlink(pending,{...guest,shelf:{} as typeof prior}))
+for(let i=0;i<499;i++)prior.rows.push({...example,book:{...example.book,id:crypto.randomUUID()}})
+pending.rows.push(example)
+assert.throws(()=>afterUnlink(pending,guest),/حدّ الحفظ/)
+assert.equal(prior.rows.length,500)
+console.log("PASS revocation preflight protects unreadable, newer and oversized local shelves")

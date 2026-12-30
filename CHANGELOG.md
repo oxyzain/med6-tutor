@@ -30,3 +30,7 @@
 - Correct the local reader input for syncope after a listening comparison. Keep its standard spelling on the board and transcript. Reuse recordings unaffected by this correction.
 - Wait for the library to open before starting the browser recording test.
 - Confirmed the corrected pronunciation by listening. Rechecked both engines with real audio and verified the owner-only version 2 static assets. A repeat live Puter trial stopped at an automatic review over third-party analytics. Cloud speech and teaching remain unverified.
+
+## 2026-12-30 · Library link safety
+- Protect local data during link revocation. Reject unreadable or oversized destinations before contacting the server. Save the current shelf and retain the local linked copy until the merged shelf is stored. Added real browser integration checks with an isolated HTTP server and SQLite.
+- Passed two-library restoration, concurrent edit conflict, blocked unsafe revocation and successful revocation in Chromium and WebKit. Rechecked main-to-lab preservation and private version 3. No changes to the live student service.

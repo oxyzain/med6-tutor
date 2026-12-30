@@ -72,6 +72,21 @@ export async function vault(key:string,method:"POST"|"PUT"|"DELETE",revision=0,s
  return {revision:data.revision,shelf:method==="POST"?await unpack(data.sealed!,key):undefined}
 }
 export type Saved={revision:number,dirty:boolean,shelf:Shelf}
+// Validate the return destination before asking the vault to revoke its link.
+export function afterUnlink(linked:Shelf,guest?:Saved):Shelf{
+ const rows=new Map(linked.rows.map(item=>[item.book.id,item]))
+ if(guest!==undefined){
+  let prior:Shelf
+  try{prior=hydrate(guest.shelf)}
+  catch{throw Error("ما قدرنا نقرا مكتبتك المحلية. ما غيّرنا النسخ ولا ألغينا الرابط.")}
+  for(const item of prior.rows){
+   const other=rows.get(item.book.id)
+   if(!other||item.time>other.time)rows.set(item.book.id,item)
+  }
+ }
+ if(rows.size>500)throw Error("دمج المكتبتين يتجاوز حدّ الحفظ. ما ألغينا الرابط.")
+ return hydrate({active:linked.active,rows:Array.from(rows.values())})
+}
 let store:Promise<IDBDatabase>|undefined
 export function disk(id:string,row?:Saved|null):Promise<Saved|undefined>{
  store??=new Promise((ok,no)=>{
