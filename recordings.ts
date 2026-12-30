@@ -1,7 +1,7 @@
 import {fresh,lessonSchema,stepSchema,type Book,type Delivery,type Step} from "./lesson"
 import {hex,type Item} from "./shelf"
 import {accepted,segments} from "./speech"
-import {localDelivery,sourceFor} from "./teaching-plan"
+import {localDelivery,localReaderInput,sourceFor} from "./teaching-plan"
 
 type Tutor=NonNullable<Book["tutor"]>
 type Report=(message:string)=>void
@@ -29,7 +29,8 @@ async function record(key:string,value?:unknown):Promise<unknown>{
 const digest=async(data:unknown)=>hex(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(data)))))
 const prefix=(scope:string,sourceId:string)=>scope+"/"+sourceId+"/"
 async function clipKey(scope:string,t:Tutor,d:Delivery){
- return prefix(scope,t.sourceId)+await digest(["audio-v1",t.engine,t.voice,d.speech,d.tone])
+ const input=t.engine==="local"?localReaderInput(d.speech):d.speech
+ return prefix(scope,t.sourceId)+await digest(["audio-v1",t.engine,t.voice,input,d.tone])
 }
 export async function discardRecordings(scope:string,sourceId:string){
  const key=prefix(scope,sourceId),db=await database()
@@ -96,7 +97,7 @@ function localRenderer(style:string,signal:AbortSignal,report:Report){
   if(!accepted())throw Error("فعّل القارئ المحلّي أولاً.")
   signal.throwIfAborted()
   const instance=worker??=new Worker("./reader.mjs",{type:"module"})
-  const parts=segments(d.speech),chunks:Float32Array[]=[]
+  const parts=segments(localReaderInput(d.speech)),chunks:Float32Array[]=[]
   if(!parts.length||parts.length>100)throw Error("ماكو نص مقروء بهالمقطع.")
   const job=++id
   await new Promise<void>((resolve,reject)=>{

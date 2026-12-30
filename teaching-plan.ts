@@ -106,6 +106,9 @@ function spokenObservation(quote:string){
   return "شِنُو شَكْوَى الْمَرِيضْ؟ يِشْتَكِي مِنْ "+spokenTerms[symptom]+". "+quote
  return ""
 }
+// The local reader otherwise drops the last syllable. Keep the quote and transcript intact.
+export const localReaderInput=(speech:string)=>speech.replace(/\bsyncope\b/gi,"sink-uh-pee")
+
 // Hand-vocalized Iraqi prompts. Source words remain verbatim, including unvocalized Arabic.
 export function localDelivery(step:Step):Delivery[]{
  return sourceFor(step).rows.map(({quote,tone},i)=>{

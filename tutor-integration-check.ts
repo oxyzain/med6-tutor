@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import {prepare} from "./prepare"
-import {sourceFor,deliveryTone,localDelivery,validateTeaching,vocalized} from "./teaching-plan"
+import {sourceFor,deliveryTone,localDelivery,localReaderInput,validateTeaching,vocalized} from "./teaching-plan"
 import {checkAccount,checkAllowance,loadPuter} from "./puter"
 import {starter,hydrate} from "./shelf"
 import {stepSchema} from "./lesson"
@@ -31,6 +31,11 @@ assert.equal(deliveryTone("Memory trick","Severe pain."),"serious")
 assert.equal(deliveryTone("Clinical case","The patient reports fatigue."),"calm")
 assert.equal(deliveryTone("Comparison","A versus B."),"firm")
 assert(localDelivery(step).every(d=>/\p{M}/u.test(d.speech)))
+const negativeSpeech=localDelivery(step)[0].speech
+assert(negativeSpeech.includes("No syncope."))
+assert.equal(localReaderInput(negativeSpeech),negativeSpeech.replace("No syncope.","No sink-uh-pee."))
+assert.equal(localReaderInput("SYNCOPE, presyncope, 0.5 mg."),"sink-uh-pee, presyncope, 0.5 mg.")
+assert.equal(localReaderInput("مَاكُو خَفَقَانْ."),"مَاكُو خَفَقَانْ.")
 assert(!vocalized("هَذا نص طويل ما بيه تشكيل كافي"))
 for(const patch of [
  {rows:[good.rows[0]]},{rows:[...good.rows].reverse()},{rows:[good.rows[0],good.rows[0]]},

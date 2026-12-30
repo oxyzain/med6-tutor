@@ -25,3 +25,8 @@
 - Store recordings as bytes to support WebKit storage and preserve compatibility with earlier blobs. Replayed and repaired real audio in two engines. Keep prepared lessons out of legacy vault writes.
 - Added marked Iraqi transcripts for all 16 original recordings, a synthetic preparation exercise, contextual local readings and a separate opt-in for an existing free Puter account. Preserve the original lesson and study data.
 - Verified the restricted deployment, anonymous denial, hosted samples, document imports, local library isolation and progress restoration. The local reader shortened syncope during listening. Cloud generation, professional voice acceptance and physical iPad testing remain open. No student deployment or paid service.
+
+## 2026-12-30 · Local pronunciation
+- Correct the local reader input for syncope after a listening comparison. Keep its standard spelling on the board and transcript. Reuse recordings unaffected by this correction.
+- Wait for the library to open before starting the browser recording test.
+- Confirmed the corrected pronunciation by listening. Rechecked both engines with real audio and verified the owner-only version 2 static assets. A repeat live Puter trial stopped at an automatic review over third-party analytics. Cloud speech and teaching remain unverified.

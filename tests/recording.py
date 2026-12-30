@@ -11,6 +11,8 @@ with sync_playwright() as h.pw:
     if engine=='chromium' and os.getenv("MED6_CHROMIUM"):opts['executable_path']=os.environ["MED6_CHROMIUM"]
     h.b=getattr(h.pw,engine).launch(**opts)
     p=new()
+    # The hidden file input mounts before the shelf has finished opening.
+    btn(p,"جرّب الشرح").wait_for(timeout=45000)
     p.on("pageerror",lambda e: print("ERROR",str(e)[:160]))
     p.on("requestfailed",lambda r: r.url.startswith("blob:") or print("request failed",urlsplit(r.url).path[:55],str(r.failure)[:90]))
     upload(p,"Study case\n• The patient reports palpitations.\n• No syncope.","voice.txt")
@@ -21,6 +23,10 @@ with sync_playwright() as h.pw:
         assert not p.locator('.setup [role=alert]').count(),p.locator('.setup').inner_text()
         p.locator('.whiteboard audio').wait_for(state='attached')
     loaded()
+    p.locator('details.tutorText summary').click()
+    transcript=p.locator('details.tutorText').inner_text()
+    assert 'No syncope.' in transcript and 'sink-uh-pee' not in transcript
+    assert 'No syncope' in p.locator('.diagramRows').inner_text()
     def entries():
         return p.evaluate("""async()=>new Promise((ok,fail)=>{
           const req=indexedDB.open("med6-tutor-recordings-v1")
