@@ -81,3 +81,25 @@ for(const pages of Object.values(samples)){
  })
 }
 console.log("PASS grounded questions, clinical case comparison, negation and Arabic/English retrieval")
+
+import {narration,segments,voiceParts} from "./speech"
+for(const step of [...demo.book.steps,...heart.steps]){
+ const full=voiceParts(step)
+ assert.equal(full[0].cue,1)
+ assert.equal(full.at(-1)?.cue,3)
+ assert.deepEqual([...new Set(full.filter(p=>p.point!>=0&&!p.cue).map(p=>p.point))],step.points.map((_,i)=>i))
+ assert.deepEqual(voiceParts(step,true).filter(p=>p.cue).map(p=>p.cue),[4,5])
+ assert.deepEqual(voiceParts(structuredClone(step)),full)
+ assert(!JSON.stringify(step).includes('"cue":'))
+}
+assert.deepEqual(narration("ركّز على Sample.\nDefinition.\nبعد ما تقراها، غطّي النص.").filter(p=>p.cue).map(p=>p.cue),[1,3])
+const read=(s:string)=>segments(s).map(p=>p.text).join(" ")
+assert.match(read("ECG"),/electrocardiogram/)
+assert.match(read("۵–۶۰ minutes"),/5 to 60 minutes/)
+assert.match(read("٤–٧٢ ساعة"),/4 إلى 72 ساعة/)
+assert.match(read("≥ ٠٫٥ mg"),/at least 0.5 milligrams/)
+assert.match(read("pH < 7.2"),/less than 7.2/)
+console.log("PASS cue assignment, bilingual speech, decimals, ranges and transient voice plans")
+assert.equal(segments("الوقت، «5–60 minutes».")[1].text,"5 to 60 minutes».")
+assert.match(read("-20 mmHg"),/minus 20 millimeters of mercury/)
+assert.match(read("0.5mg/dL"),/0.5 milligrams per deciliter/)

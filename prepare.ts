@@ -2,7 +2,7 @@ import {assess,teaching} from "./teach"
 import {concepts,clip} from "./concepts"
 import {lessonSchema,fresh,type Step} from "./lesson"
 import type {Item} from "./shelf"
-import {glossary} from "./speech"
+import {glossary,voiceParts} from "./speech"
 const stop=/^(which|with|from|when|then|there|these|those|using|that|most|more|some|they|this|such|their|than|also|common|into|been|without|usually|only|very|have|many|would|should|among|while|other|slide|lecture|page|under|case|does|develop|patient|patients|before|after|between|include|includes|following|first|being|because|بالنسبة|بعد|جانب|المريض|المرضى|التي|الذي|بين|يكون|هذا|تكون|الذين|عادة|عندما|يمكن|كذلك|هذه|هناك|على|عند|بسبب|صفحة|محاضرة|أكثر|غالباً|إلى|ومن|منها|مثل|حيث)$/i
 export const words=(s:string)=>[...new Set((s.match(/\b[A-Z]{2,7}\b|[\p{L}][\p{L}\p{M}-]{3,38}/gu)||[]).filter(t=>!stop.test(t)))]
 const chunks=(s:string)=>s.replace(/\u00ad/g,"").replace(/[\0-\x09\x0b-\x1f\u202a-\u202e\u2066-\u2069]/g," ").replace(/([a-z])-\n([a-z])/g,"$1$2").replace(/([a-z,])\s*\n\s*([a-z])/g,"$1 $2").replace(/[ \t]+/g," ").split(/\n+|(?:^|\s)[•▪●►]+\s*|(?<=[.?!؟])\s+(?=[\p{L}0-9])/u).map(l=>l.trim().replace(/^[-•◦*]\s*/,"")).filter(l=>l.length>1&&!/^\d+$/.test(l))
@@ -51,5 +51,6 @@ export function prepare(inputs:string[],name:string):Item{
      ...teaching(units[i]),...assess(units,i)}
  })
  const lesson=lessonSchema.parse({auto:true,title:title||steps[0].term,subject:"محاضراتي",steps})
+ for(const step of lesson.steps)voiceParts(step)
  return {book:{...lesson,id:crypto.randomUUID()},study:{...fresh},time:Date.now(),skipped}
 }

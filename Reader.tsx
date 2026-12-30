@@ -1,9 +1,9 @@
 "use client"
 import {useEffect,useRef,useState} from "react"
 import {AudioLines,Check,Download,Square,Volume2} from "lucide-react"
-import {accepted,permit,readText,stopRead,unlock,currentVoice,voiceKey,forgetReader} from "./speech"
+import {type ReadPlan,accepted,permit,readText,stopRead,unlock,currentVoice,voiceKey,forgetReader} from "./speech"
 
-type Request={text:string,finish?:()=>void,stage?:(n:number)=>void,speed?:number,from?:number,position?:(i:number)=>void}
+type Request=ReadPlan&{text:string,finish?:()=>void,stage?:(n:number)=>void,speed?:number,from?:number,position?:(i:number)=>void}
 export function useReader(){
  const [ok,allow]=useState(false),[prompt,open]=useState(false),[busy,run]=useState(false)
  const [message,note]=useState(""),[line,say]=useState(""),[err,warn]=useState(""),[voice,pick]=useState("M1")
@@ -23,10 +23,10 @@ export function useReader(){
  if(!accepted()){pending.current=req;open(true);return}
  active.current=true;run(true)
  readText(req.text,{
- message:note,begin:(chunk,i,total)=>{req.position?.(i);say(chunk.text);mark(Math.round((i+1)*100/total));note("الجملة "+(i+1)+" من "+total);req.stage?.(Math.floor(3*i/total))},
+ message:note,begin:(chunk,i,total)=>{req.position?.(i);say(chunk.text);mark(Math.round((i+1)*100/total));note("الجملة "+(i+1)+" من "+total);req.stage?.(chunk.point??Math.floor(3*i/total))},
  done:()=>{active.current=false;run(false);note("");say("");mark(0);req.stage?.(-1);req.finish?.()},
  fail:e=>{active.current=false;run(false);note("");say("");warn(e);mark(0);req.stage?.(-1)}
- },chosen,req.speed,req.from)
+ },chosen,req.speed,req.from,req)
  }
  function enable(){
  const req=pending.current

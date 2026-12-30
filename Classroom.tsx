@@ -260,7 +260,7 @@ export default function Classroom(){
  {!!current.skipped?.length&&<div className="banner"><ScanText/>ما طلع نص كافي من {current.skipped.length} صفحات. <button onClick={()=>open("source")}>تفاصيل</button></div>}
  <div className="studyColumns">
  <div className="mainBoard">
- <Board key={key+"-"+shown} track={rec?.url||""} speech={shown?step.simple:step.explain} variant={orig?"دكتور عراقي · صوت مولّد":"شرح صوتي اختياري"} original={orig} at={at} count={n} step={step} storage={"ink4-"+lib.id+"-"+key} mark={study.stars.includes(at)} onMark={toggleStar} onEnd={visit} onGo={go} halt={!!panel} wide={wide} onWide={()=>enlarge(!wide)} control={audio}/>
+ <Board key={key+"-"+shown} simple={shown} nextStep={book.steps[at+1]} track={rec?.url||""} speech={shown?step.simple:step.explain} variant={orig?"دكتور عراقي · صوت مولّد":"شرح صوتي اختياري"} original={orig} at={at} count={n} step={step} storage={"ink4-"+lib.id+"-"+key} mark={study.stars.includes(at)} onMark={toggleStar} onEnd={visit} onGo={go} halt={!!panel} wide={wide} onWide={()=>enlarge(!wide)} control={audio}/>
  <div className="nav4"><button className="secondary" disabled={at<=0} onClick={()=>go(at-1)}>السابق</button>
  <button className="simplify" onClick={()=>{pause();plain(!shown);reveal(true);if(orig||accepted())startAudio(true)}}><Lightbulb/>{shown?"الشرح الكامل":"ما فهمت"}</button>
  <button className="primary" onClick={()=>{visit();if(at+1<n)go(at+1);else open("review")}}>{at+1<n?"الجزء التالي":"أنهي الدرس"}</button></div>
