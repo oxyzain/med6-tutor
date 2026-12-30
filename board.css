@@ -481,3 +481,15 @@ dialog.clinicDialog{width:655px;max-height:92dvh}
  .studio .controlsLive{align-items:stretch}.studio .controlsLive .iconBtn{height:auto;min-height:40px}
  .studio .chips button{font-size:.88rem}.studio .chips{gap:4px}
 }
+
+.student .setup label{display:flex;align-items:flex-start;gap:.75rem;font-size:1rem;cursor:pointer;line-height:1.8}
+.student .setup input[type=checkbox]{appearance:auto;width:1.3rem;height:1.3rem;min-width:1.3rem;padding:0;margin:.2rem 0;accent-color:var(--brand)}
+.student .setup .secondary[aria-pressed=true]{background:var(--soft);border-color:var(--brand);color:var(--brand)}
+.student .setup small,.student .tutorText small{font-size:.9rem;line-height:1.8}
+.student .setup p,.student .tutorText p{margin:.4rem 0;line-height:1.9}
+.student .labAction{display:flex;justify-content:center;gap:.6rem;align-items:center;flex-wrap:wrap;padding:.8rem;border:1px solid var(--line);border-radius:1rem;background:var(--tile);font-size:.96rem}
+.student .labAction b{margin-inline-end:auto}
+.student .tutorText{border-block-start:1px solid var(--line);padding-block:.55rem}
+.student .tutorText summary{color:var(--brand);font-weight:600;cursor:pointer;padding:.4rem 0}
+.student .tutorText p{font-size:1.12rem}
+.student .setup button,.student .labAction button{min-height:44px}

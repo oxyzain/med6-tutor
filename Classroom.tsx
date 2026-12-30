@@ -1,3 +1,5 @@
+import TutorSetup from "./TutorSetup"
+import {discardRecordings} from "./recordings"
 import {digits,splitLectureText} from "./lecture"
 import {reference} from "./teach"
 "use client"
@@ -24,8 +26,8 @@ import {privatePreview,backup,hydrate,type Shelf,type Item} from "./shelf"
 import {useShelf} from "./useShelf"
 import Meaning from "./Meaning"
 type Mode="home"|"lesson"
-type Pane="help"|"link"|"library"|"index"|"paste"|"cards"|"clinic"|"quiz"|"review"|"account"|"note"|"source"|"mic"|"delete"|"revoke"|"restore"|"reference"|"privacy"|"tools"|"feedback"|"leave"
-const titles:Record<Pane,string>={help:"شلون أستخدم السبّورة؟",link:"رابط مكتبتي الخاص",library:"مكتبتي",index:"فهرس المحاضرة",paste:"ألصق نص المحاضرة",cards:"بطاقات المراجعة",clinic:"المحاكي السريري",quiz:"اختبر نفسك",review:"مراجعتي",account:"الحفظ والخصوصية",note:"ملاحظاتي",source:"النص الأصلي",mic:"المايك",delete:"حذف المحاضرة",revoke:"إلغاء الرابط",restore:"استرجاع المكتبة",reference:"مصادر الدرس",privacy:"الخصوصية",tools:"أدوات الدراسة",feedback:"تحديث المكتبة",leave:"الخروج من المكتبة"}
+type Pane="tutor"|"help"|"link"|"library"|"index"|"paste"|"cards"|"clinic"|"quiz"|"review"|"account"|"note"|"source"|"mic"|"delete"|"revoke"|"restore"|"reference"|"privacy"|"tools"|"feedback"|"leave"
+const titles:Record<Pane,string>={tutor:"تحضير الشرح والصوت",help:"شلون أستخدم السبّورة؟",link:"رابط مكتبتي الخاص",library:"مكتبتي",index:"فهرس المحاضرة",paste:"ألصق نص المحاضرة",cards:"بطاقات المراجعة",clinic:"المحاكي السريري",quiz:"اختبر نفسك",review:"مراجعتي",account:"الحفظ والخصوصية",note:"ملاحظاتي",source:"النص الأصلي",mic:"المايك",delete:"حذف المحاضرة",revoke:"إلغاء الرابط",restore:"استرجاع المكتبة",reference:"مصادر الدرس",privacy:"الخصوصية",tools:"أدوات الدراسة",feedback:"تحديث المكتبة",leave:"الخروج من المكتبة"}
 const formats=".pdf,.pptx,.docx,.txt,.md,.png,.jpg,.jpeg,.webp"
 const template=(s:string)=>s.replace(/\s+/g," ").trim()
 function How({onPress,label="مساعدة"}:{onPress:()=>void,label?:string}){return <button title={label} aria-label={label} className="how" onClick={onPress}><Info/></button>}
@@ -50,6 +52,7 @@ export default function Classroom(){
  const [result,feedback]=useState(""),[msg,say]=useState(""),[typed,edit]=useState(""),[heard,listen]=useState(""),[listening,mic]=useState(false)
  const [dest,target]=useState(-1),[toDelete,remove]=useState(""),[hint,tip]=useState(""),[linkVisible,display]=useState(false),[copied,copyState]=useState(false)
  const [loaded,restore]=useState<Shelf|null>(null),[autoSpeak,startAudio]=useState(false)
+ const [recordVersion,refreshTracks]=useState(0)
  const busy=!!working||lib.busy
  const input=useRef<HTMLInputElement>(null),restoreInput=useRef<HTMLInputElement>(null),cancel=useRef<AbortController|null>(null),audio=useRef<Playback>(null),recognize=useRef<null|(()=>void)>(null)
  const beforeAnswer=useRef<{study:Study,advanced:boolean}|null>(null)
@@ -63,7 +66,7 @@ export default function Classroom(){
  const lastBook=rows.find(r=>r.book.id===active&&r.time)||rows.find(r=>r.time)
  const status=lib.localErr?"تعذّر الحفظ على الجهاز":lib.key?(lib.error?"راجع المزامنة":lib.pending||lib.dirty?"بانتظار المزامنة":"مكتبة مرتبطة"):"على هذا الجهاز"
  const names=rows.filter(row=>clean(row.book.title+" "+row.book.subject).includes(clean(search)))
- const where=orig?"درس تجريبي":"من محاضرتك"
+ const where=orig?"درس تجريبي":book.tutor?.engine==="puter"?"شرح Puter · راجعه ويّا المصدر":book.tutor?"نص المحاضرة · قارئ محلي":"من محاضرتك · ترتيب محلي"
  const done=study.seen.includes(at)
  const screens=mode==="lesson"
  function update(b:Partial<Study>,id=book.id){
@@ -108,13 +111,14 @@ export default function Classroom(){
  },[lib.launch,lib.busy,lib.failed])
  useEffect(()=>{if(autoSpeak&&screens){startAudio(false);audio.current?.resume()}},[autoSpeak,screens,key,shown])
  function setTheme(){try{localStorage.setItem("med6-theme",night?"day":"night")}catch{}dark(!night)}
- function add(item:Item){
+ function add(item:Item,setup=false){
  if(my.length>=499)throw Error("وصلت حد المكتبة. احتفظ بنسخة وافرغ مكان قبل رفع المزيد.")
- const twin=my.find(r=>r.book.title===item.book.title&&r.book.steps.length===item.book.steps.length&&r.book.steps.every((s,i)=>s.term===item.book.steps[i].term&&s.page===item.book.steps[i].page&&s.passage===item.book.steps[i].passage))
- if(twin&&!!twin.book.steps[0].evidence===!!item.book.steps[0].evidence){enter(twin);message("هاي المحاضرة موجودة. كمّلت من آخر مكان.");return}
+ const twin=my.find(r=>JSON.stringify(r.book.tutor)===JSON.stringify(item.book.tutor)&&r.book.title===item.book.title&&r.book.steps.length===item.book.steps.length&&r.book.steps.every((s,i)=>s.term===item.book.steps[i].term&&s.page===item.book.steps[i].page&&s.passage===item.book.steps[i].passage))
+ if(twin&&!!twin.book.steps[0].evidence===!!item.book.steps[0].evidence){enter(twin);if(setup)open("tutor");message("هاي المحاضرة موجودة. كمّلت من آخر مكان.");return}
  if(my.some(r=>r.book.title===item.book.title)){item.book.title=item.book.title.slice(0,95)+" · "+(my.length+1)}
  reset();modal(null);page("lesson");lib.change(s=>({active:item.book.id,rows:[item,...s.rows]}));window.scrollTo(0,0)
- if(accepted())startAudio(true)
+ if(setup)open("tutor")
+ else if(accepted()&&!item.book.tutor)startAudio(true)
  }
  async function prepareFile(files?:FileList|null){
  if(!files?.length||busy)return
@@ -127,13 +131,13 @@ export default function Classroom(){
  if(ctrl.signal.aborted)return
  progress("أرتّب السبّورة والأسئلة…")
  await new Promise(requestAnimationFrame)
- if(!ctrl.signal.aborted)add(prepare(data,f.name))
+ if(!ctrl.signal.aborted)add(prepare(data,f.name),privatePreview)
  }catch(e){if(!ctrl.signal.aborted){warn(textErr(e));page("home")}}
  finally{if(cancel.current===ctrl){progress("");cancel.current=null}}
  }
  function abort(){cancel.current?.abort();cancel.current=null;progress("");message("ألغيت القراءة. ما انضاف شي.")}
  function submitText(){
- try{warn("");if(accepted())unlock();add(prepare(splitLectureText(pasted),label||""));paste("");name("")}catch(e){warn(textErr(e))}
+ try{warn("");if(accepted())unlock();add(prepare(splitLectureText(pasted),label||""),privatePreview);paste("");name("")}catch(e){warn(textErr(e))}
  }
  async function loadBackup(f:File){
  try{
@@ -157,7 +161,7 @@ export default function Classroom(){
  if(!v)return
  edit("");pause();feedback("");target(-1)
  switch(command(v)){
- case 'simple':plain(true);reveal(true);startAudio(orig||accepted());return
+ case 'simple':plain(true);reveal(true);startAudio(orig||!book.tutor&&accepted());return
  case 'stop':message("وگفت الشرح.");return
  case 'resume':audio.current?.resume();return
  case 'repeat':audio.current?.restart();return
@@ -227,7 +231,7 @@ export default function Classroom(){
  {lib.localErr&&<div className="banner" role="alert">مساحة الجهاز أو إعدادات المتصفّح منعت الحفظ. <button onClick={()=>backup(lib.shelf)}>نزّل نسخة</button></div>}
  {working?<section className="card4 busybox" role="status"><LoaderCircle className="spin"/><h2>{working}</h2><p>بعد القراءة تنفتح السبّورة تلقائياً.</p><button className="secondary" onClick={abort}>إلغاء</button></section>:!screens?<div className="landing">
  <section className="welcome">
- <div className="greet"><span className="flag4"><GraduationCap/>سبّورة الطب</span><h1>شنو ندرس اليوم؟</h1>
+ <div className="greet"><span className="flag4"><GraduationCap/>{privatePreview?"تجربة خاصة · على هذا الجهاز":"سبّورة الطب"}</span><h1>شنو ندرس اليوم؟</h1>
  <p>اختَر محاضرتك، ونرتّبها إلك على السبّورة ويّا شرح وأسئلة لكل جزء.</p></div>
  <button className="introHelp" onClick={()=>help("start")}><Info/>أوّل مرّة هنا؟</button>
  </section>
@@ -248,6 +252,10 @@ export default function Classroom(){
  <div className="demoEnd"><button className="secondary" onClick={()=>enter(rows.find(r=>r.book.id==="migraine")!,0,true)}><Play fill="currentColor"/>جرّب الشرح</button><span><Headphones/>صوت عراقي · ٨ أجزاء</span></div>
  </section>
  </section>
+ {privatePreview&&<div className="labAction"><b>تجربة المدرّس العراقي</b><span>حالة تدريبية بدون بيانات شخصية</span>
+ <button className="secondary" onClick={()=>{
+  try{add(prepare(["Study sequence\nRemember the order of the observations.\nThe patient reports palpitations.\nNo syncope.","Clinical findings\nThe patient reports chest pain.\nECG shows an irregular rhythm."],"قراءة الحالة السريرية"),true)}catch(e){warn(textErr(e))}
+ }}><Headphones/>جرّب التحضير</button></div>}
  {err&&!panel&&<div role="alert" className="alert">{err} <button onClick={()=>open("paste")}>ألصق النص</button></div>}
  {my.length>0||lastBook?<div className="recent"><div className="counter"><h2>كمّل من وين وصلت</h2><button onClick={()=>open("library")}>كل المحاضرات</button></div>
  {rows.filter(r=>r.time).sort((a,b)=>b.time-a.time).slice(0,3).map(r=>rowLink(r))}</div>:null}
@@ -261,11 +269,14 @@ export default function Classroom(){
  <div className="btnGroup"><button className="secondary" onClick={()=>open("index")}><Menu/>فهرس الدرس</button><How onPress={()=>help("lesson")} label="مساعدة السبّورة"/></div></div>
  <div className="counter lessonProgress"><strong>الجزء {at+1} من {n}</strong><span className="slim"><i style={{width:((at+1)/n)*100+"%"}}/></span><small>{study.seen.length} مكتملة</small></div>
  {!!current.skipped?.length&&<div className="banner"><ScanText/>ما طلع نص كافي من {current.skipped.length} صفحات. <button onClick={()=>open("source")}>تفاصيل</button></div>}
+ {privatePreview&&!orig&&step.evidence&&<div className="labAction">
+ <b>{book.tutor?.engine==="puter"?"شرح تجريبي من Puter":book.tutor?"قراءة محليّة":"ملخّص محلّي من سطور المحاضرة"}</b>
+ {book.tutor?.mode==="text"?<span>وضع النص فقط</span>:<button className="secondary" onClick={()=>open("tutor")}><Headphones/>{book.tutor?"فحص واستكمال الصوت":"حضّر الشرح والصوت"}</button>}</div>}
  <div className="studyColumns">
  <div className="mainBoard">
- <Board key={key+"-"+shown} simple={shown} nextStep={book.steps[at+1]} track={rec?.url||""} speech={shown?step.simple:step.explain} variant={orig?"دكتور عراقي · صوت مولّد":"شرح صوتي اختياري"} original={orig} at={at} count={n} step={step} storage={"ink4-"+lib.id+"-"+key} mark={study.stars.includes(at)} onMark={toggleStar} onEnd={visit} onGo={go} halt={!!panel} wide={wide} onWide={()=>enlarge(!wide)} control={audio}/>
+ <Board key={key+"-"+shown+"-"+recordVersion} scope={lib.id} tutor={book.tutor} simple={shown} nextStep={book.steps[at+1]} track={rec?.url||""} speech={shown?step.simple:step.explain} variant={orig?"دكتور عراقي · صوت مولّد":book.tutor?(shown?"تبسيط نصّي":book.tutor.mode==="text"?"نص فقط":book.tutor.engine==="puter"?"Gemini عبر Puter · صوت تجريبي":"قارئ محلّي · تسجيل على الجهاز"):"شرح صوتي اختياري"} original={orig} at={at} count={n} step={step} storage={"ink4-"+lib.id+"-"+key} mark={study.stars.includes(at)} onMark={toggleStar} onEnd={visit} onGo={go} halt={!!panel} wide={wide} onWide={()=>enlarge(!wide)} control={audio}/>
  <div className="nav4"><button className="secondary" disabled={at<=0} onClick={()=>go(at-1)}>السابق</button>
- <button className="simplify" onClick={()=>{pause();plain(!shown);reveal(true);if(orig||accepted())startAudio(true)}}><Lightbulb/>{shown?"الشرح الكامل":"ما فهمت"}</button>
+ <button className="simplify" onClick={()=>{pause();plain(!shown);reveal(true);if(orig||!book.tutor&&accepted())startAudio(true)}}><Lightbulb/>{shown?"الشرح الكامل":"ما فهمت"}</button>
  <button className="primary" onClick={()=>{visit();if(at+1<n)go(at+1);else open("review")}}>{at+1<n?"الجزء التالي":"أنهي الدرس"}</button></div>
  </div>
  <section className="card4 narration">
@@ -284,6 +295,7 @@ export default function Classroom(){
  <Meaning key={key+shown} lines={shown?[step.simple.split("\n")[1]||step.simple]:analysis.list}/>
  </>}
  </div>
+ {step.delivery&&!shown&&<details className="tutorText"><summary>نصّ الإلقاء</summary>{step.delivery.map((d,i)=><div key={i}><small>{i+1} · {({calm:"هادئ",firm:"حازم",serious:"جادّ",playful:"مَرِح"})[d.tone]}</small><p dir="rtl">{d.speech}</p></div>)}</details>}
  <button className="source4" onClick={()=>open(orig?"reference":"source")}><FileText/>{orig?"مصادر الدرس":step.evidence?"الدليل · "+reference(step.page!,step.evidence.lines):"النص الأصلي · صفحة "+step.page}</button>
  <div className="splitBtns"><button className="primary" onClick={()=>open("quiz")}><ClipboardCheck/>{guided==="deep"?"سؤال أصعب":"اختبرني"}</button>
  <button className="secondary" onClick={()=>open("tools")}><Layers3/>الأدوات</button></div>
@@ -308,6 +320,10 @@ export default function Classroom(){
  </main>
  {msg&&<div className="toast4" role="status">{msg}</div>}
  {panel&&<Dialog name={titles[panel]} close={close} key={panel}>
+ {panel==="tutor"&&privatePreview&&!orig&&<TutorSetup scope={lib.id} source={current} back={close} finish={item=>{
+  if(item===current){refreshTracks(n=>n+1);close();message("فحصنا تسجيلات الدرس على الجهاز.");return}
+  add(item)
+ }}/>}
  {panel==="library"&&<>
  <div className="counter"><b>{my.length} محاضرات خاصة</b><How onPress={()=>help("library")} label="مساعدة المكتبة"/></div>
  <input type="search" placeholder="دوّر على محاضرة…" aria-label="البحث بمكتبتي" value={search} onChange={e=>query(e.target.value)}/>
@@ -384,14 +400,16 @@ export default function Classroom(){
  <button className="secondary" onClick={()=>backup(lib.shelf)}><Download/>نزّل نسخة احتياطية</button>
  <button className="secondary" onClick={()=>restoreInput.current?.click()}><FolderOpen/>استرجع من ملف</button>
  <small>النسخة الاحتياطية ملف مقروء يحتوي على النصوص والتقدّم. احفظه بمكان آمن.</small>
- <details className="engine"><summary>الخصوصية والصوت</summary><div className="stack"><p>ما نحتاج تسجيل بحساب ChatGPT ولا صلاحيات عليه. الدروس ما تنعرض لزوار الموقع. التنزيل الاختياري للترجمة أو الصوت يجيب نماذج من Hugging Face، والملف يبقى بجهازك. إملاء المتصفّح المباشر ممكن يرسل الصوت لخدمة الإملاء. تگدر تكتب سؤالك أو تستعمل التفريغ المحلي من فحص المايك.</p>
+ <details className="engine"><summary>الخصوصية والصوت</summary><div className="stack"><p>{privatePreview?"التجربة محصورة بحسابك. استخدام Puter اختياري ويرسل النص بعد موافقتك.":"ما نحتاج تسجيل بحساب ChatGPT ولا صلاحيات عليه."} الدروس ما تنعرض لزوار الموقع. التنزيل الاختياري للترجمة أو الصوت يجيب نماذج من Hugging Face، والملف يبقى بجهازك. إملاء المتصفّح المباشر ممكن يرسل الصوت لخدمة الإملاء. تگدر تكتب سؤالك أو تستعمل التفريغ المحلي من فحص المايك.</p>
  <p>كل من يستخدم نفس المتصفّح يگدر يرجع للمكتبة المفتوحة. لا ترفع معلومات مرضى أو ملفات ما عندك حق تستخدمها. الدراسة ما تغني عن رأي الطبيب أو المادة الأصلية.</p></div></details>
  <button className="secondary" onClick={()=>open("library")}><Library/>إدارة المحاضرات</button>
  </>}
  {panel==="restore"&&loaded&&<><p>راح نضيف {loaded.rows.filter(r=>!rows.find(b=>b.book.id===r.book.id)).length} محاضرات. إذا الدرس موجود راح نعتمد النسخة الأحدث.</p>
  <button className="primary" onClick={merge}>ادمج المكتبتين</button><button className="secondary" onClick={close}>إلغاء</button></>}
  {panel==="delete"&&<><p>تريد تحذف «{rows.find(r=>r.book.id===toDelete)?.book.title}» ويّا ملاحظاتها وتقدّمها من المكتبة الحالية؟</p>
- <button className="dangerBtn" onClick={()=>{reset();lib.change(v=>({...v,active:v.active===toDelete?"migraine":v.active,rows:v.rows.filter(r=>r.book.id!==toDelete)}));if(active===toDelete)page("home");open("library")}}>احذف المحاضرة</button><button className="secondary" onClick={()=>open("library")}>إلغاء</button></>}
+ <button className="dangerBtn" onClick={()=>{reset();const sourceId=rows.find(r=>r.book.id===toDelete)?.book.tutor?.sourceId||toDelete
+ if(!rows.some(r=>r.book.id!==toDelete&&r.book.tutor?.sourceId===sourceId))void discardRecordings(lib.id,sourceId).catch(()=>message("تعذّر مسح التسجيلات على الجهاز."))
+ lib.change(v=>({...v,active:v.active===toDelete?"migraine":v.active,rows:v.rows.filter(r=>r.book.id!==toDelete)}));if(active===toDelete)page("home");open("library")}}>احذف المحاضرة</button><button className="secondary" onClick={()=>open("library")}>إلغاء</button></>}
  {panel==="revoke"&&<><p>تنحذف نسخة الخادم ويوقف الرابط على كل الأجهزة. تندمج دروس هالجهاز بمكتبتك المحلية، والنسخ اللي نزلتها قبل تبقى عندك.</p><button className="dangerBtn" onClick={async()=>{await lib.remove();open("account")}}>ألغِ الرابط واحذف النسخة المرتبطة</button><button className="secondary" onClick={()=>open("link")}>إلغاء</button></>}
  {panel==="feedback"&&<><p>راح تستبدل تعديلاتك غير المزامَنة بهالجهاز بالنسخة اللي على الرابط.</p><button className="secondary" onClick={()=>backup(lib.shelf)}>نزّل نسخة أولاً</button><button className="primary" onClick={()=>{goHome();lib.retry()}}>استرجع نسخة الرابط</button></>}
  {panel==="leave"&&<><p>تأكد إنك حافظ رابطك أولاً. نرجع للمكتبة المحلية ونشيل الارتباط من هذا المتصفّح.</p><button className="secondary" onClick={()=>open("link")}>ارجع للرابط</button><button className="primary" onClick={()=>{goHome();lib.leave()}}>تسجيل الخروج</button></>}

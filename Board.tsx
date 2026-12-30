@@ -1,7 +1,8 @@
 "use client";
 import {useRef,useState,useEffect,useImperativeHandle,type Ref} from 'react';
 import type { PointerEvent as P } from 'react';
-import type {Step} from "./lesson";
+import {recordedTrack} from "./recordings"
+import type {Book,Step} from "./lesson";
 import {Square,Eraser,Bookmark,PenLine,Undo2,Trash2,Maximize,Minimize,Play,Pause,RotateCcw,Volume2,VolumeX,SkipForward,SkipBack,Hand,Highlighter,Check,Headphones} from "lucide-react";
 import {useReader} from "./Reader"
 import {nextRate,voiceParts} from "./speech"
@@ -12,9 +13,12 @@ export type Playback={restart:()=>void,resume:()=>void,pause:()=>void,slow:()=>v
 type Ink={width?:number,color:string,d:string,high:boolean};
 const fmt=(s:number)=>Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");
 const inks=["#1e5cb4","#d64840","#087863"];
-type Props={track:string,speech:string,simple:boolean,nextStep?:Step,variant:string,control:Ref<Playback>,original:boolean,at:number,step:Step,storage:string,mark:boolean,onMark:()=>void,onEnd:()=>void,onGo:(i:number)=>void,count:number,halt:boolean,wide:boolean,onWide:()=>void}
-export default function Board({track,speech,simple,nextStep,variant,control,original,at,step,storage,mark,onMark,onEnd,onGo,count,halt,wide,onWide}:Props){
- const plan=step.evidence?{parts:voiceParts(step,simple),next:nextStep?.evidence?voiceParts(nextStep):undefined}:{}
+type Props={scope:string,tutor?:Book["tutor"],track:string,speech:string,simple:boolean,nextStep?:Step,variant:string,control:Ref<Playback>,original:boolean,at:number,step:Step,storage:string,mark:boolean,onMark:()=>void,onEnd:()=>void,onGo:(i:number)=>void,count:number,halt:boolean,wide:boolean,onWide:()=>void}
+export default function Board({scope,tutor,track:originalTrack,speech,simple,nextStep,variant,control,original,at,step,storage,mark,onMark,onEnd,onGo,count,halt,wide,onWide}:Props){
+ const [stored,setStored]=useState<{url:string,starts:number[]}>()
+ const track=originalTrack||stored?.url||""
+ const recorded=tutor?.mode==="audio"&&!simple
+ const plan=step.evidence&&!tutor?{parts:voiceParts(step,simple),next:nextStep?.evidence?voiceParts(nextStep):undefined}:{}
  const [pen,setPen]=useState(-1),[paths,setPaths]=useState<Ink[]>([]),[undo,setUndo]=useState<Ink[]>([]);
  const [width,size]=useState(1),[penOnly,stylus]=useState(false)
  const live=useRef<Ink[]>([])
@@ -25,16 +29,26 @@ export default function Board({track,speech,simple,nextStep,variant,control,orig
  restart:()=>{rewind();if(!playing)play(true)},
  slow:()=>{setSpeed(.8);try{localStorage.setItem("m6-rate",".8")}catch{}
  if(track&&audio.current){audio.current.playbackRate=.8;audio.current.play().catch(()=>setError("اضغط تشغيل."))}
- else reader.speak({...plan,text:speech,finish:onEnd,stage:setLive,speed:.8,from:where.current,position:i=>{where.current=i}})}
+ else if(!tutor)reader.speak({...plan,text:speech,finish:onEnd,stage:setLive,speed:.8,from:where.current,position:i=>{where.current=i}})}
  }))
  const [playing,setPlaying]=useState(false),[begun,setBegun]=useState(false),[t,setT]=useState(0),[speed,setSpeed]=useState(1),[muted,setMuted]=useState(false),[error,setError]=useState("");
  const audio=useRef<HTMLAudioElement>(null),active=useRef<number|null>(null),last=useRef([0,0]);
  const [duration,length]=useState(1);
  const where=useRef(0)
  const reader=useReader(),[liveStage,setLive]=useState(-1)
- const stage= !track ? reader.busy?liveStage:-1 : begun&&t<duration?cues(track,at,duration).filter(n=>t>=n).length-1:-1;
+ const stage= !track ? reader.busy?liveStage:-1 : begun&&t<duration?(stored?.starts||cues(track,at,duration)).filter(n=>t>=n).length-1:-1;
  useEffect(()=>{try{stylus(localStorage.getItem("m6-pen-only")==="1");put(JSON.parse(localStorage.getItem(storage)||'[]'));setSpeed(Number(localStorage.getItem("m6-rate")||1))}catch{}
  const el=audio.current;return()=>{el?.pause()}},[storage]);
+ useEffect(()=>{
+ if(!recorded||!tutor)return
+ let current=true,url=""
+ recordedTrack(scope,tutor,step).then(result=>{
+  if(!current)return
+  url=URL.createObjectURL(result.blob)
+  setStored({url,starts:result.starts})
+ }).catch(()=>{if(current)setError("التسجيل ما انفتح. اضغط فحص واستكمال الصوت. النص موجود.")})
+ return()=>{current=false;if(url)URL.revokeObjectURL(url)}
+ },[scope,tutor,step,recorded])
  useEffect(()=>{where.current=0},[speech])
  useEffect(()=>{if(halt){audio.current?.pause();reader.stop()}},[halt]);
  function save(ink:Ink[]){try{localStorage.setItem(storage,JSON.stringify(ink))}catch{setError("ما بقى مكان لحفظ الرسم على الجهاز.")}}
@@ -75,6 +89,7 @@ export default function Board({track,speech,simple,nextStep,variant,control,orig
  function finish(e:P<SVGSVGElement>){if(active.current!==e.pointerId)return;if(e.type==="pointerup")line(e);active.current=null;save(live.current)}
  function ended(){setT(duration);setPlaying(false);onEnd()}
  function play(force?:unknown){
+ if(tutor&&!track)return
  setError("");if(!track){
  if(force!==true&&(reader.busy||reader.prompt)){reader.stop();return}
  reader.speak({...plan,text:speech,finish:()=>{where.current=0;onEnd()},stage:setLive,speed,from:where.current,position:i=>{where.current=i}});return
@@ -103,9 +118,9 @@ export default function Board({track,speech,simple,nextStep,variant,control,orig
  <svg aria-label="طبقة الكتابة على السبورة" viewBox="0 0 810 414" preserveAspectRatio="none" className={"ink"+(pen>=0?" draw":"")} onPointerDown={draw} onPointerMove={line} onPointerUp={finish} onPointerCancel={finish} onLostPointerCapture={finish}>
  {paths.map((p,i)=><path d={p.d} key={i} fill="none" stroke={p.color} opacity={p.high?.43:1} strokeWidth={p.width??(p.high?21:3.4)} strokeLinecap="round" strokeLinejoin="round"/>)}
  </svg></div></div>
- {track&&<audio ref={audio} src={track} onLoadedMetadata={e=>{if(isFinite(e.currentTarget.duration))length(e.currentTarget.duration)}} onPlaying={()=>{setPlaying(true);setBegun(true)}} onPause={()=>setPlaying(false)} onTimeUpdate={e=>setT(e.currentTarget.currentTime)} onEnded={ended} preload="metadata" muted={muted}/>}
+ {track&&<audio ref={audio} src={track} onError={()=>setError("تعذّر تشغيل التسجيل على هذا المتصفّح.")} onLoadedMetadata={e=>{if(isFinite(e.currentTarget.duration))length(e.currentTarget.duration)}} onPlaying={()=>{setPlaying(true);setBegun(true)}} onPause={()=>setPlaying(false)} onTimeUpdate={e=>setT(e.currentTarget.currentTime)} onEnded={ended} preload="metadata" muted={muted}/>}
  <div className="voiceLine"><Headphones/>{variant}</div>
- <div className="player" dir="ltr">
+ {(!tutor||track)&&<div className="player" dir="ltr">
  <button className="navSkip" aria-label="الجزء السابق" title="الجزء السابق" disabled={!at} onClick={()=>onGo(at-1)}><SkipBack/></button>
  <button className="play" onClick={play} title={playing?"إيقاف مؤقت":reader.busy?"إيقاف القراءة":"شغّل الشرح"} aria-label={playing?"إيقاف مؤقت":reader.busy?"إيقاف القراءة":"شغّل الشرح"}>{playing?<Pause fill="currentColor"/>:reader.busy?<Square fill="currentColor"/>:<Play fill="currentColor"/>}</button>
  <button className="navSkip" aria-label="الجزء التالي" disabled={at+1===count} title="الجزء التالي" onClick={()=>onGo(at+1)}><SkipForward/></button>
@@ -114,8 +129,9 @@ export default function Board({track,speech,simple,nextStep,variant,control,orig
  <input aria-label="موضع التسجيل" type="range" value={Math.min(t,duration)} min={0} max={duration} step={.05} onChange={e=>{const p=+e.target.value;setT(p);setBegun(true);if(audio.current)audio.current.currentTime=p}}/></div><time>{fmt(duration)}</time></>:<button className="synth" onClick={play}>{reader.busy?"إيقاف":reader.prompt?"إغلاق":reader.ok?"اقرأ الدرس":"فعّل الصوت"}</button>}
  {track&&<button aria-label="إعادة من البداية" title="إعادة من البداية" onClick={rewind}><RotateCcw/></button>}
  <button className="pace" title="سرعة الشرح" aria-label="سرعة الشرح" onClick={rate} disabled={reader.busy}>{speed}×</button>
- {track&&<button className="sound" aria-label={muted?"فتح الصوت":"كتم الصوت"} onClick={()=>setMuted(!muted)}>{muted?<VolumeX/>:<Volume2/>}</button>}</div>
- {!track&&<div className="boardSpeech">{reader.panel}{!reader.prompt&&<details className="engine"><summary><Headphones/> إعدادات القراءة</summary>{reader.options}</details>}</div>}
+ {track&&<button className="sound" aria-label={muted?"فتح الصوت":"كتم الصوت"} onClick={()=>setMuted(!muted)}>{muted?<VolumeX/>:<Volume2/>}</button>}</div>}
+ {recorded&&!track&&!error&&<small role="status">أفتح تسجيل الجزء…</small>}
+ {!track&&!tutor&&<div className="boardSpeech">{reader.panel}{!reader.prompt&&<details className="engine"><summary><Headphones/> إعدادات القراءة</summary>{reader.options}</details>}</div>}
  {error&&<div className="alert" role="alert">{error}</div>}
  </section>
 }

@@ -1,3 +1,4 @@
+import "./tutor-integration-check"
 import "./tutor-check"
 import { DatabaseSync } from 'node:sqlite'
 import assert from 'node:assert/strict'
