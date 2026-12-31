@@ -87,3 +87,9 @@
 - Remove study directions from the synthetic case, recognize more objective lists and topic numbers, retain clinical measurements and distinguish objective findings.
 - Check vowel marks within each Arabic word, shift additional safety topics to a serious tone and request a brief evidence-based question in Iraqi Arabic.
 - Rechecked the lesson and mobile consent views. No paid services or student release.
+
+### 2026-12-31 · Private review and study links
+
+- Reopen the exact completed audio example on its original browser. Otherwise show the two-page source for review.
+- Reuse the saved Gemma explanation and its source line when looking up a concept. Remove the local translation control for these books, clarify help and correct a stray flashcard line break.
+- Verified owner-only access, private build assets and anonymous denial on the separate review site. New speech is still awaiting a verified account.

@@ -1,4 +1,4 @@
-import {caseTitle,casePages} from "./seminar"
+import {caseTitle,casePages,recordedCase} from "./seminar"
 import {lectureSource,type LectureSource} from "./lecture-source"
 import TutorSetup from "./TutorSetup"
 import {discardRecordings} from "./recordings"
@@ -64,7 +64,8 @@ export default function Classroom(){
  const last=useRef<(v:string)=>void>(()=>{}),toast=useRef<ReturnType<typeof setTimeout>|undefined>(undefined)
  const reader=useReader(),guided=recommend(study,at),shown=simple||guided==="guide"&&!revealed
  const rec=doctor(book,at,shown),key=book.id+"-"+at
- const analysis=useMemo(()=>explain(step),[step])
+ const generated=privatePreview&&book.tutor?.engine==="puter"
+ const analysis=useMemo(()=>generated?null:explain(step),[step,generated])
  const qa=useMemo(()=>challenge(book,at,guided==="deep"),[book,at,panel])
  const stats=useMemo(()=>overview(rows.map(x=>x.book),Object.fromEntries(rows.map(x=>[x.book.id,{study:x.study,time:x.time}]))),[rows])
  const my=rows.filter(r=>r.book.id!=="migraine")
@@ -147,6 +148,8 @@ export default function Classroom(){
    if(demo)enter(demo)
    return
   }
+  const completed=recordedCase(rows)
+  if(completed){enter(completed);return}
   tryCase()
  },[lib.busy,lib.failed])
  async function prepareFile(files?:FileList|null){
@@ -310,7 +313,10 @@ export default function Classroom(){
  <div className="counter"><h2><BookOpen/>{shown?"بكلام أبسط":"شرح الفقرة"}</h2><How onPress={()=>help("explain")} label="عن الشرح"/></div>
  {guided==="guide"&&!revealed&&<b className="guide">بسّطناها حسب آخر محاولة</b>}
  <div className="content4">
- {orig?<p>{rec?.text||(shown?step.simple:step.explain)}</p>:step.evidence?<>{(shown?step.simple:step.explain).split("\n").map((line,i)=><p className="fact4" key={i}>{line}</p>)}
+ {orig?<p>{rec?.text||(shown?step.simple:step.explain)}</p>:!analysis?
+ <>{(shown?step.simple:step.explain).split("\n").map((line,i)=><p className="fact4" dir="auto" lang="ar-IQ" key={i}>{line}</p>)}
+ {[...new Set(step.passage?.match(/\b[A-Z]{2,7}\b/g))].filter(k=>Object.hasOwn(glossary,k)).map(k=>
+ <p className="meaning4" dir="ltr" key={k}><b>{k}</b> · {glossary[k]}</p>)}</>:step.evidence?<>{(shown?step.simple:step.explain).split("\n").map((line,i)=><p className="fact4" key={i}>{line}</p>)}
  {analysis.abbr.map(t=><p className="meaning4" dir="ltr" key={t}><b>{t}</b> · {glossary[t]}</p>)}
  <Meaning key={key} lines={analysis.list}/></>:<>
  <div className="focusNote"><b>{analysis.aim}</b><p>{analysis.ask}</p></div>
@@ -323,7 +329,7 @@ export default function Classroom(){
  </>}
  </div>
  {orig&&<details key={key+"-"+shown} className="tutorText"><summary>نصّ التسجيل بالتشكيل</summary><p lang="ar-IQ">{readingAid[shown?"e":"h"][at]}</p></details>}
- {step.delivery&&!shown&&<details className="tutorText"><summary>نصّ الإلقاء</summary>{step.delivery.map((d,i)=><div key={i}><small>{i+1} · {({calm:"هادئ",firm:"حازم",serious:"جادّ",playful:"مَرِح"})[d.tone]}</small><p dir="rtl">{d.speech}</p></div>)}</details>}
+ {step.delivery&&!shown&&<details className="tutorText"><summary>نصّ الإلقاء بالتشكيل</summary>{step.delivery.map((d,i)=><div key={i}><small>{i+1} · {({calm:"هادئ",firm:"حازم",serious:"جادّ",playful:"مَرِح"})[d.tone]}</small><p dir="rtl" lang="ar-IQ">{d.speech}</p></div>)}</details>}
  <button className="source4" onClick={()=>open(orig?"reference":"source")}><FileText/>{orig?"مصادر الدرس":step.evidence?"الدليل · "+reference(step.page!,step.evidence.lines):"النص الأصلي · صفحة "+step.page}</button>
  <div className="splitBtns"><button className="primary" onClick={()=>open("quiz")}><ClipboardCheck/>{guided==="deep"?"سؤال أصعب":"اختبرني"}</button>
  <button className="secondary" onClick={()=>open("tools")}><Layers3/>الأدوات</button></div>
@@ -447,8 +453,8 @@ export default function Classroom(){
  sample:"هاي محاضرة جاهزة حتى تتعرّف على السبّورة بدون ما ترفع أي ملف. بيها شرح عراقي مسجّل وأسئلة وحالات تدريبية.",
  upload:privatePreview?"اختَر الملف وراجع النص، ثم سجّل الدخول إلى Puter بحساب مجاني. وافق على النص والصوت بشكل منفصل. الحد ٤٠ ميغابايت و٢٥٠ صفحة.":"اضغط «اختَر ملف المحاضرة» وحدّد ملف واحد. ينفتح الدرس مباشرة ونستخرج النص ونرتبه. الحد ٤٠ ميغابايت و٢٥٠ صفحة. الملفات المصوّرة تحتاج وقت أكثر. صدّر الشرائح المصوّرة كملف PDF.",
  lesson:"أنت على السبّورة. اقرا الفقرة أو اضغط تشغيل. اكتب بالقلم إذا تحب، وجرّب «اختبرني». «الجزء التالي» ينقلك، و«الفهرس» يرجّعك لأي صفحة.",
- explain:"الشرح يرتّب جمل المحاضرة ويحدّد شنو تركّز عليه. تگدر تترجم النص الإنجليزي محلياً. «ما فهمت» يختصر الفكرة. افتح النص الأصلي حتى تتأكّد.",
- ask:"اكتب المصطلح بنفس لغة الدرس. نبحث بالنص ونرجّع أقرب فقرة. إذا المايك مدعوم، افتحه وگول «وگّف» أو «ما فهمت». المايك ما يفتح من نفسه.",
+ explain:generated?"الشرح اللي تقراه من Gemma. «ما فهمت» يعرض تبسيط مكتوب، و«الدليل» يفتح سطور المحاضرة. افتح نصّ الإلقاء حتى تراجع التشكيل.":orig&&privatePreview?"هذا شرح الشقيقة الأصلي. اضغط رقم النقطة حتى ترجع إلها، و«ما فهمت» يفتح شرح ثاني بصوت الدكتور.":"الشرح يرتّب جمل المحاضرة ويحدّد شنو تركّز عليه. تگدر تترجم النص الإنجليزي محلياً. «ما فهمت» يختصر الفكرة. افتح النص الأصلي حتى تتأكّد.",
+ ask:generated?"اكتب مصطلح من الدرس حتى تشوف الشرح المحفوظ ويّا سطره من المحاضرة. البحث ما يرسل سؤالك إلى Puter.":"اكتب المصطلح بنفس لغة الدرس. نبحث بالنص ونرجّع أقرب فقرة. إذا المايك مدعوم، افتحه وگول «وگّف» أو «ما فهمت». المايك ما يفتح من نفسه.",
  quiz:"جاوب وبعدين قيّم ثقتك. الأخطاء ترجع باچر، واللي تضبطه يبتعد موعده تدريجياً. من «مراجعتي» تلگى الموعد ونقاط الضعف.",
  library:privatePreview?"دروسك وتقدمك تنحفظ على هالجهاز. تگدر تنزّل نسخة من خيارات الحفظ.":"دروسك وتقدّمك هنا. اختَر اسم درس حتى تكمّل. استخدم «رابط مكتبتي» إذا تريد تفتح نفس المكتبة بجهاز ثاني."
  } as Record<string,string>)[hint]}</p></div>

@@ -30,7 +30,8 @@ export default function Cards({book,study,apply,go}:Props){
  <h2 dir="auto">{book.excerpt?s.question.replace("كمّل النص حسب المحاضرة.","").trim():s.term}</h2>
  {shown&&<div className="flashAnswer">
  {book.excerpt?<h3 dir="auto">{s.options[s.answer]}</h3>:s.points.map((p,j)=><p key={j} dir="auto">{p}</p>)}
- <p dir="auto">{book.excerpt?s.why:s.simple}</p>\n {s.evidence&&<small>{reference(s.page!,s.evidence.lines)}</small>}</div>}
+ <p dir="auto">{book.excerpt?s.why:s.simple}</p>
+ {s.evidence&&<small>{reference(s.page!,s.evidence.lines)}</small>}</div>}
  </section>
  {!shown?<button className="primary" onClick={()=>flip(true)}><Eye/>اكشف الجواب</button>:<div className="pair"><button className="primary" onClick={()=>rate(true)}><Check/>تذكّرتها</button><button className="secondary" onClick={()=>rate(false)}><RotateCcw/>أعيدها</button></div>}
  <button className="simplify" onClick={()=>go(i)}><BookOpen/>راجع على السبّورة</button>

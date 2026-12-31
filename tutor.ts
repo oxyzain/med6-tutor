@@ -22,7 +22,7 @@ export function related(book:Book,at:number,q:string){
  const words=queryTokens(q),phrase=tokenize(q).join(" ")
  if(!words.length)return -1
  const match=book.steps.map((s,i)=>{
-   const title=tokenize(s.term),body=new Set(tokenize(s.passage||s.explain))
+   const title=tokenize(s.term),body=new Set(tokenize(book.tutor?.engine==="puter"?[s.passage,s.explain].join(" "):s.passage||s.explain))
    const exact=title.join(" ")===phrase?30:0
    const score=words.reduce((n,w)=>n+(title.includes(w)?6:body.has(w)?3:0),0)
    const polarity=negative.test(q)!==negative.test(s.term)?4:0

@@ -51,14 +51,23 @@ export function evidence(book:Book,at:number,input:string):Hit|null{
  }
  if(step.evidence&&step.passage){
    const lines=step.passage.split("\n"),query=queryTokens(q)
+   const saved=book.tutor?.engine==="puter"?step.explain.split("\n"):undefined
    const hits=lines.map((line,i)=>{
-     const tokens=terms(line)
+     const tokens=terms(saved?.length===lines.length?line+" "+saved[i]:line)
      let score=query.reduce((sum,w)=>sum+Number(tokens.includes(w))*4,0)
      if(times.test(q)&&/[\d٠-٩۰-۹]/.test(line))score+=6
      if(/cause|reason|سبب|ليش/.test(q)&&/بسبب|يؤدي|يسبب|due to|leads? to|causes?|because/i.test(line))score+=6
      return {line,i,score}
    }).sort((a,b)=>b.score-a.score)
    const hit=hits[0],ref=step.evidence.lines
+   if(saved){
+    // A question should retrieve the reviewed Gemma wording with its evidence.
+    // An imported record can lack one-to-one lines. In that case show the whole section.
+    const exact=hit?.score&&saved.length===lines.length&&ref.length===lines.length&&saved[hit.i]?.trim()
+    const copy=exact?[saved[hit.i],hit.line,reference(step.page!,[ref[hit.i]])]:
+      [step.explain,step.passage,reference(step.page!,ref)]
+    return {idx:index,copy:copy.join("\n"),kind:"من شرح الدرس المحفوظ",voice:""}
+   }
    const copy=hit?.score?lineExplanation(hit.line,0)+"\n"+reference(step.page!,[ref[hit.i]]):
       step.explain+"\n"+reference(step.page!,ref)
    return {idx:index,copy,kind:"من نص المحاضرة",voice:""}

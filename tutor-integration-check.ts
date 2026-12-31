@@ -129,3 +129,24 @@ for(const tone of tones){
 }
 assert.match(puterError({code:"popup_blocked"}).message,/نافذة/)
 console.log("PASS zero-price provider pin, source-only review, contextual Iraqi instructions and account errors")
+
+import {recordedCase} from "./seminar"
+import {evidence as savedEvidence} from "./answers"
+const generated=two.rows[2]
+const audioCase={...generated,book:{...generated.book,title:caseTitle+" · Puter",steps:sample.steps.map((s,i)=>({
+ ...ready,...s,explain:i?"وصف الألم.\nراجع التخطيط.":"وصف الخفقان.\nماكو إغماء."
+}))}}
+const older={...audioCase,time:1},later={...audioCase,time:2}
+assert.equal(recordedCase([older,later]),later)
+assert.equal(recordedCase([generated]),undefined)
+assert.equal(recordedCase([{...audioCase,book:{...audioCase.book,tutor:{...generated.book.tutor!,mode:"text"}}}]),undefined)
+assert.equal(recordedCase([{...audioCase,book:{...audioCase.book,steps:audioCase.book.steps.map(s=>({...s,passage:"Other."}))}}]),undefined)
+for(const q of ["syncope","الإغماء"]){
+ const hit=savedEvidence(audioCase.book,1,q)
+ assert.equal(hit?.idx,0)
+ assert.equal(hit?.copy,"ماكو إغماء.\nNo syncope.\nص 1، سطر 3")
+}
+const legacy=structuredClone(audioCase)
+legacy.book.steps[0].explain="شرح محفوظ بسطر واحد."
+assert.match(savedEvidence(legacy.book,0,"syncope")!.copy,/شرح محفوظ بسطر واحد\.\nThe patient reports palpitations\.\nNo syncope\./)
+console.log("PASS private case resume identity, Arabic and English retrieval from saved rows and source citations")
