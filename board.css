@@ -497,3 +497,6 @@ dialog.clinicDialog{width:655px;max-height:92dvh}
 .student .landing>.labAction{margin-top:1.2rem}
 .student .studyRoom>.labAction{margin-bottom:1rem}
 .student .setup input[type=checkbox]{flex-shrink:0}
+.student .setup .sourcePreview{max-height:28vh;overflow:auto;overflow-wrap:anywhere}
+.student .setup .sourcePreview p{white-space:pre-wrap}
+.student .setup .sourcePreview section{padding:.55rem .2rem;border-block-start:1px solid var(--line)}

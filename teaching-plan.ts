@@ -1,3 +1,4 @@
+import type {SourceStep} from "./lecture-source"
 import {z} from "zod"
 import {stepSchema,type Delivery,type Step} from "./lesson"
 import {digits} from "./lecture"
@@ -16,7 +17,7 @@ export function deliveryTone(term:string,row:string):Delivery["tone"]{
 }
 const pauses={serious:580,firm:390,calm:450,playful:300}
 const abbr=(s:string)=>[...new Set(s.match(/\b[A-Z]{2,7}\b/g)||[])].filter(k=>Object.hasOwn(glossary,k))
-export function sourceFor(step:Step){
+export function sourceFor(step:SourceStep){
  const {page,term,evidence,passage}=step
  const lines=passage?.split("\n")||[]
  if(!evidence||!page||!lines.length||lines.length!==evidence.lines.length||lines.length!==step.points.length)
@@ -72,7 +73,7 @@ function meaning(quote:string,value:string){
  return a.join("|")===b.join("|")&&(!polarity||negative.test(v)||/ممنوع|استثن|نفي|ما (?:صار|نستخدم|كو|عنده|عندها|يصير|موجود)|تجنب|نتجنب|ينفي|غياب/.test(v))&&
   (!uncertain||/احتمال|ممكن|قد |يرتبط|ارتباط|يجوز|يحتمل|associated|may |might /i.test(v))
 }
-export function validateTeaching(step:Step,raw:unknown):Step{
+export function validateTeaching(step:SourceStep,raw:unknown):Step{
  if(typeof raw!=="string"||raw.length>17000)throw Error("جواب Puter ناقص.")
  const src=sourceFor(step)
  let v:z.infer<typeof response>
@@ -98,42 +99,4 @@ export function validateTeaching(step:Step,raw:unknown):Step{
   evidence:{...step.evidence,kind:"clinical"}})
  if(!result.success)throw Error("السؤال بيه تكرار أو الشرح أطول من المسموح.")
  return result.data
-}
-
-// Reviewed pronunciations for literal terms that can be recognized without inferring a diagnosis.
-const spokenTerms:Record<string,string>={
- "palpitations":"خَفَقَانْ بِالْقَلْبْ", "chest pain":"أَلَمْ بِالصَّدْرْ", "syncope":"فِقْدَانْ وَعِي مُؤَقَّتْ",
- "shortness of breath":"ضِيقْ بِالنَّفَسْ", "nausea":"لَوْعَةْ", "vomiting":"تَقَيُّؤْ",
- "fever":"حُمَّى", "fatigue":"تَعَبْ", "weakness":"ضَعْفْ", "dizziness":"دَوْخَةْ",
- "numbness":"خَدَرْ", "cough":"سُعَالْ", "abdominal pain":"أَلَمْ بِالْبَطَنْ"
-}
-function spokenObservation(quote:string){
- const text=quote.toLowerCase().replace(/[.]$/,"")
- const absent=text.match(/^(?:no|without) (.+)$/)?.[1]||text.match(/^(.+?) (?:is|was) absent$/)?.[1]
- if(absent&&Object.hasOwn(spokenTerms,absent))
-  return quote+" دِيرْ بَالَكْ عَالنَّفْيْ. مَاكُو "+spokenTerms[absent]+". سَمَعْتْ شْلُونْ كِلْمَةْ وَحْدَةْ غَيَّرَتْ الْمَعْنَى؟"
- const symptom=text.match(/^(?:the |a )?patient (?:reports|presents with|complains of|describes) (.+)$/)?.[1]
- if(symptom&&Object.hasOwn(spokenTerms,symptom))
-  return "شِنُو شَكْوَى الْمَرِيضْ؟ يِشْتَكِي مِنْ "+spokenTerms[symptom]+". "+quote
- return ""
-}
-// The local reader otherwise drops the last syllable. Keep the quote and transcript intact.
-export const localReaderInput=(speech:string)=>speech.replace(/\bsyncope\b/gi,"sink-uh-pee")
-
-// Hand-vocalized Iraqi prompts. Source words remain verbatim, including unvocalized Arabic.
-export function localDelivery(step:Step):Delivery[]{
- return sourceFor(step).rows.map(({quote,tone},i)=>{
-  const v=interpret(quote)
-  const prompt=tone==="serious"?"نِقْرَاهَا بِهُدُوءْ، وَنِنْتَبِهْ لِكُلّ شَرْطْ.":
-    tone==="firm"&&v.type==="negative"?"دِيرْ بَالَكْ عَالنَّفْيْ. إِذَا شِلْنَاهْ، يِتْغَيَّرْ الْمَعْنَى.":
-    tone==="firm"?"رَكِّزْ وِيَّايْ. شِنُو الْفَرْقْ بَيْنَاتْهُمْ؟":
-    tone==="playful"?"لَا تْخَلِّي الْوَرَقَةْ تِمْتَحِنْ بَدَالَكْ! غَطِّيهَا وَجَرِّبْ تِتْذَكَّرْ.":
-    v.type==="possible"?"هِنَا عَدْنَا اِحْتِمَالْ. شِنُو اللِّي نِگْدَرْ نِسْتَنْتِجَهْ؟":
-    v.type==="cause"?"خَلِّي السَّبَبْ بِبَالَكْ. شِنُو يِصِيرْ وَرَاهْ؟":
-    v.type==="duration"?"شْگَدْ تِطُولْ؟ گُولْ الرَّقَمْ وَالْوَحْدَةْ سَوَهْ.":
-    i?"هَسَّهْ، شْلُونْ تِرْبُطْهَا بِاللِّي قَبْلَهَا؟":"خَلّ نِبْدَا بِهَالْفِكْرَةْ. شِنُو نِفْهَمْ مِنْهَا؟"
-  const speech=spokenObservation(quote)||prompt+" "+quote
-  if(speech.length>620)throw Error("السطر طويل للصوت. قسّمه حتى ما ينقص منّه شي.")
-  return {tone,speech,pause:pauses[tone]}
- })
 }

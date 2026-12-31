@@ -18,7 +18,9 @@ def serve(route):
     name=target.path.lstrip('/') or 'index.html'
     if target.hostname=='med6-test.invalid' and '/' not in name and (dist/name).is_file():
         data=(dist/name).read_bytes()
-        if legacy and name in ('index.html','med6.js','med6.css'):
+        if legacy=='v4' and name in ('med6.js','med6.css'):
+            data=subprocess.check_output(['git','show','099a775:'+name],cwd=root)
+        elif legacy is True and name in ('index.html','med6.js','med6.css'):
             data=subprocess.check_output(['git','show','60a508c:'+name],cwd=root)
         mime=mimetypes.guess_type(name)[0] or 'application/octet-stream'
         headers={'Accept-Ranges':'bytes','Cache-Control':'no-store'}
@@ -92,12 +94,22 @@ def original():
     print('PASS main -> lab: real v1 IndexedDB including notes, answers, stars, position, reviews')
     p.context.close()
 def check():
+    global legacy
+    # Create a real v4 shelf and open it in the next build without writing a new local lesson.
+    legacy='v4'
     p=new()
     btn(p,"جرّب الشرح").wait_for()
     assert p.evaluate("document.body.scrollWidth<=innerWidth+1")
     upload(p,"[Page 1]\nCase introduction\nDr. Example\nLecture 1\n[Page 2]\nLearning objectives\nList the findings.\n[Page 3]\nObservations\n• No syncope.\n• The sample value is 0.5 mg.\n[Page 4]\nInterval\n• The interval was 4–72 hours.\n• The portion is 12%.\n[Page 5]\nReferences\nhttps://example.org")
     p.locator('dialog .setup').wait_for()
-    btn(p,"اكتفِ بالنسخة المحلية").click()
+    close(p)
+    before=shelf(p)
+    legacy=False
+    p.reload()
+    btn(p,'جرّب الشرح').wait_for()
+    assert shelf(p)==before
+    room(p,'lesson')
+    assert not p.locator('.boardSpeech,.whiteboard audio,.whiteboard .player').count()
     p.locator('.diagramRow').first.wait_for()
     assert p.locator('.diagramRow').count()==2
     assert '0.5 mg' in p.locator('.diagramRows').inner_text()
@@ -130,11 +142,13 @@ def check():
     assert [x['page'] for x in s['rows'][0]['book']['steps']]==['3','4']
     assert s['rows'][0]['study']['notes']['0']=='A-private'
     assert s['rows'][0]['study']['seen']==[0]
+    legacy='v4'
     other=new()
     btn(other,'جرّب الشرح').wait_for()
-    assert len(shelf(other)['rows'])==1 and "A-private" not in json.dumps(shelf(other))
+    assert "A-private" not in json.dumps(shelf(other))
     upload(other,"Different data\n• Another sample is present.","separate.txt")
     other.locator('dialog .setup').wait_for()
+    legacy=False
     other.reload()
     btn(other,'جرّب الشرح').wait_for()
     assert shelf(other)['rows'][0]['book']['title']=='separate'

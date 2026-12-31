@@ -52,3 +52,18 @@
 - Verified the live public price check and its login boundary, the five real local clips, board timing, quizzes, resume and isolated library behavior. Confirmed that the signed-out metering endpoint still requires authentication. No paid service or student rollout.
 - Confirm both sets of original recordings in Chromium and WebKit and verify repeat visits without duplicates. Recheck local recording repair in Chromium.
 - Update the owner-only preview to version 4. Verified the direct link, served recordings and rejection of anonymous page and audio requests. Main and PR #1 remain unchanged.
+
+## 2026-12-31 · Puter sign-in
+- Retire the private local lesson and M1 exercise. Extract source rows without generating a local teacher or quiz. Reuse the case link for the Puter sign-in flow.
+- Require a registered free account. Add separate speech permission, account and quota guards and a single Gemini voice with contextual Iraqi delivery. No automatic retries.
+- Prepare Puter text first, verify the cloud recordings, and save one completed lesson. Preserve the old shelf schema and existing recording keys.
+- Replace the local and guest controls with a source review and Puter sign-in. Require distinct permission for text and Gemini audio.
+- Remove the local playback and fallback controls from the private classroom. Keep original Migraine playback and library data. Canceling preparation leaves the shelf unchanged.
+- Cover the existing private library, source-only imports, account restrictions and consent boundaries in the regression suite.
+- Test the four private entry paths, cancellation and preservation of existing recordings without local playback.
+- Add isolated tests for consent, account changes, exhausted allowance, subscription rejection and one-attempt quota failures.
+- Exclude local synthesis assets from private hosting. Explain pre-login pricing and the Gemini credit reservation. Guard library capacity before generation.
+- Link the current provider quota reference and recheck the client build.
+- Align the upgrade test with the revised pre-login button.
+- Passed the public quote, cancellation, real document and original recording tests, and library upgrade on both browser engines. Passed isolated allowance and consent checks. Authenticated Gemma and Gemini output remain unverified.
+- Updated the owner-only site to version 5. Verified its protected pages, unchanged original MP3s and absence of retired audio assets. No student publication or paid activation.

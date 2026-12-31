@@ -27,21 +27,22 @@ with sync_playwright() as h.pw:
     p=h.new()
     p.route(endpoint,check)
     h.btn(p,'جرّب الشرح').wait_for(timeout=30000)
+    before=h.shelf(p)
     h.upload(p,"Study case\n• The patient reports palpitations.\n• No syncope.","local-note.txt")
-    h.btn(p,"شرح Puter").click()
-    h.btn(p,"نص فقط").click()
+    p.locator('dialog .setup').wait_for()
+    assert h.shelf(p)==before
     assert not seen and not h.requests
-    h.btn(p,"فحص السعر بدون تسجيل").click()
+    h.btn(p,"فحص السعر قبل تسجيل الدخول").click()
     h.btn(p,"تهيئة Puter").wait_for(timeout=30000)
     assert h.btn(p,"تهيئة Puter").is_disabled()
-    assert p.locator(".setup [role=status]").inner_text().strip().startswith("سعر النموذج صفر")
+    assert p.locator(".setup [role=status]").inner_text().strip().startswith("سعر نموذج الشرح صفر")
     assert not p.locator(".setup input:checked").count()
     assert len(seen)==1 and not h.requests and not h.errors
     assert p.evaluate("document.body.scrollWidth<=innerWidth+1")
     assert p.evaluate("typeof window.puter==='undefined'")
-    h.btn(p,'اكتفِ بالنسخة المحلية').click()
-    p.locator('.whiteboard').wait_for()
-    assert h.shelf(p)['rows'][0]['book']['title']=='local-note'
+    h.btn(p,'إلغاء').click()
+    p.locator('dialog').wait_for(state='detached')
+    assert h.shelf(p)==before
     assert not h.requests
     print("PASS",engine,"live catalog met the zero-price gate, no other outbound requests, no SDK and original lesson preserved")
     h.b.close()

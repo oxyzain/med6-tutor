@@ -1,13 +1,12 @@
 import {fresh,lessonSchema,stepSchema,type Book,type Delivery,type Step} from "./lesson"
 import {hex,privatePreview,type Item} from "./shelf"
-import {localCaseStep,matchesCase,packedCase} from "./seminar"
+import type {LectureSource,SourceStep} from "./lecture-source"
 import {modelId} from "./puter-offer"
-import {accepted,segments} from "./speech"
-import {localDelivery,localReaderInput,sourceFor} from "./teaching-plan"
+import {sourceFor} from "./teaching-plan"
 
 type Tutor=NonNullable<Book["tutor"]>
 type Report=(message:string)=>void
-type Provider={teach:(step:Step)=>Promise<Step>}
+type Provider={teach:(step:SourceStep)=>Promise<Step>,synth:(line:Delivery)=>Promise<Blob>}
 const dbError="تعذّر حفظ التسجيل على الجهاز. راجع مساحة المتصفّح."
 let pending:Promise<IDBDatabase>|undefined
 function database(){
@@ -31,7 +30,7 @@ async function record(key:string,value?:unknown):Promise<unknown>{
 const digest=async(data:unknown)=>hex(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(data)))))
 const prefix=(scope:string,sourceId:string)=>scope+"/"+sourceId+"/"
 async function clipKey(scope:string,t:Tutor,d:Delivery){
- const input=t.voice==="Charon"?d.speech:localReaderInput(d.speech)
+ const input=t.voice==="Charon"?d.speech:d.speech.replace(/\bsyncope\b/gi,"sink-uh-pee")
  return prefix(scope,t.sourceId)+await digest(["audio-v1",t.engine,t.voice,input,d.tone])
 }
 export async function discardRecordings(scope:string,sourceId:string){
@@ -93,92 +92,45 @@ export async function recordedTrack(scope:string,t:Tutor,step:Step){
  }
  return {blob:wav(chunks,rate),starts}
 }
-// Strip only low-level padding at the edges of each synthesized utterance.
-// Keep onset and tail margins. Pauses inside an utterance are never removed.
-export function speechEdges(data:Float32Array){
- const start=data.findIndex(x=>Math.abs(x)>.0015)
- if(start<0)return data
- let end=data.length
- while(end>start&&Math.abs(data[end-1])<=.0015)end--
- return data.subarray(Math.max(0,start-3308),Math.min(data.length,end+5513))
-}
-async function readExample(d:Delivery,signal:AbortSignal){
- const id=await digest(["case-v1","M1",d.speech])
- const response=await fetch("./case-"+id+".wav",{signal,redirect:"error",referrerPolicy:"no-referrer"})
- if(!response.ok)throw Error("ما اكتمل تحميل تسجيل المثال. تگدر تعيد المحاولة.")
- const body=await response.arrayBuffer()
- return new Blob([body],{type:"audio/wav"})
-}
-function localRenderer(style:string,signal:AbortSignal,report:Report){
- let worker:Worker|undefined,id=0
- async function synth(d:Delivery){
-  if(!accepted())throw Error("فعّل القارئ المحلّي أولاً.")
-  signal.throwIfAborted()
-  const instance=worker??=new Worker("./reader.mjs",{type:"module"})
-  const parts=segments(localReaderInput(d.speech).replace(/ةْ(?=[،.؟!\s]|$)/g,"هْ")),chunks:Float32Array[]=[]
-  if(!parts.length||parts.length>100)throw Error("ماكو نص مقروء بهالمقطع.")
-  const job=++id
-  await new Promise<void>((resolve,reject)=>{
-   const cancel=()=>{clearTimeout(timer);signal.removeEventListener("abort",cancel);reject(Error("توقف تحضير التسجيل."))}
-   const timer=setTimeout(cancel,240000)
-   signal.addEventListener("abort",cancel,{once:true})
-   instance.onerror=cancel
-   instance.onmessage=({data})=>{
-    if(data.percent!=null){report("تحميل القارئ المحلي · "+data.percent+"٪");return}
-    if(data.id!==job)return
-    if(data.fail||!(data.samples instanceof Float32Array)||data.index!==chunks.length){cancel();return}
-    chunks.push(speechEdges(data.samples))
-    if(chunks.length===parts.length){clearTimeout(timer);signal.removeEventListener("abort",cancel);resolve()}
-   }
-   instance.postMessage({id:job,parts,style})
-  })
-  return wav(chunks,44100)
- }
- return {synth,stop:()=>worker?.terminate()}
-}
-
-// Store validated chapters and audio separately from the student's shelf. No automatic network retries.
-export async function prepareTutor(source:Item,scope:string,t:Tutor,signal:AbortSignal,report:Report,provider?:Provider,example=false):Promise<Item>{
- const original=source.book,repair=!!original.tutor
- const seminar=t.engine==="local"&&matchesCase(original.steps)
- if(example&&(!privatePreview||!packedCase||!seminar||t.voice!=="M1"||t.mode!=="audio"||
-    repair&&original.steps.some(s=>JSON.stringify(s.delivery)!==JSON.stringify(localCaseStep(s)?.delivery))))
-   throw Error("هذا التسجيل متاح للحالة التدريبية المطابقة فقط.")
- if(t.engine==="puter"&&!repair&&!provider)throw Error("ماكو جلسة Puter.")
- if(repair&&JSON.stringify(original.tutor)!==JSON.stringify(t))throw Error("اختَر نفس إعدادات التسجيل.")
- if(t.voice==="Charon"&&t.mode==="audio")throw Error("المقطع القديم يحتاج صوت سحابي مدفوع. ما فعّلناه. تگدر تحضّر نسخة محليّة من الأصل.")
- const local=localRenderer(t.voice,signal,report)
+// Cache only validated provider results. An unfinished import is never added to the shelf.
+export async function prepareTutor(source:LectureSource,scope:string,account:string,mode:Tutor["mode"],
+ signal:AbortSignal,report:Report,provider:Provider,repair?:Item):Promise<Item>{
+ if(!privatePreview||!account||!provider)throw Error("المحاضرة تحتاج تسجيل دخول إلى Puter.")
+ const prior=repair?.book.tutor
+ if(repair&&(!prior||prior.engine!=="puter"||prior.voice!=="Charon"||prior.mode!=="audio"||mode!=="audio"))
+  throw Error("هذا الدرس ما يدعم استكمال تسجيل Gemini.")
+ const sourceId=prior?.sourceId||await digest(["puter-source-v1",account,source.title,source.steps.map(sourceFor)])
+ const t:Tutor=prior||{version:1,engine:"puter",mode,sourceId,voice:"Charon"}
  const steps:Step[]=[]
  let where=""
  try{
-  for(const [i,step] of original.steps.entries()){
+  // Finish all text checks before spending any free speech allowance.
+  for(const [i,step] of source.steps.entries()){
    signal.throwIfAborted()
-   where="الجزء "+(i+1)+" من "+original.steps.length
+   where="الجزء "+(i+1)+" من "+source.steps.length
    report("أحضّر الشرح · "+where)
-   let ready:Step
-   if(repair)ready=step
-   else if(seminar)ready=localCaseStep(step)!
-   else if(t.engine==="local")ready={...step,delivery:localDelivery(step)}
-   else{
-    const textKey=prefix(scope,t.sourceId)+await digest(["lesson-v2",modelId,sourceFor(step),step.points])
-    const cached=stepSchema.safeParse(await record(textKey))
+   let ready=repair?.book.steps[i]
+   if(!ready){
+    const key=prefix(scope,sourceId)+await digest(["lesson-v3",modelId,sourceFor(step),step.points])
+    const cached=stepSchema.safeParse(await record(key))
     if(cached.success&&cached.data.delivery&&cached.data.passage===step.passage)ready=cached.data
     else{
-     ready=await provider!.teach(step)
+     ready=await provider.teach(step)
      signal.throwIfAborted()
-     await record(textKey,ready)
+     await record(key,ready)
     }
    }
    if(!ready.delivery?.length)throw Error("نص الإلقاء غير متاح.")
    steps.push(ready)
-   if(t.mode==="text")continue
-   for(const [j,d] of ready.delivery.entries()){
+  }
+  if(mode==="audio")for(const [i,step] of steps.entries()){
+   for(const [j,d] of step.delivery!.entries()){
     signal.throwIfAborted()
-    where="الجزء "+(i+1)+" من "+original.steps.length+" · التسجيل "+(j+1)+" من "+ready.delivery.length
-    report("أحضّر الصوت · "+where)
+    where="الجزء "+(i+1)+" من "+steps.length+" · التسجيل "+(j+1)+" من "+step.delivery!.length
+    report("أحضّر صوت Gemini · "+where)
     const key=await clipKey(scope,t,d)
     if(await savedClip(key))continue
-    const blob=example?await readExample(d,signal):await local.synth(d)
+    const blob=await provider.synth(d)
     signal.throwIfAborted()
     await decode(blob)
     await record(key,{bytes:await blob.arrayBuffer(),type:blob.type})
@@ -186,21 +138,18 @@ export async function prepareTutor(source:Item,scope:string,t:Tutor,signal:Abort
     if(!(copy instanceof Blob)||copy.size!==blob.size||copy.type!==blob.type)throw Error(dbError)
     await decode(copy)
    }
-  }
-  if(t.mode==="audio")for(const [i,step] of steps.entries()){
    signal.throwIfAborted()
-   where="الجزء "+(i+1)
-   report("أتأكّد من التسجيلات المحفوظة · "+where)
+   report("أتأكّد من التسجيلات المحفوظة · "+(i+1))
    await recordedTrack(scope,t,step)
   }
   signal.throwIfAborted()
-  if(repair)return source
-  const title=original.title.slice(0,85)+" · "+(t.engine==="puter"?"Puter":"قارئ محلّي")+(t.mode==="text"?" · نص":"")
-  const lesson=lessonSchema.parse({...original,tutor:t,title,steps})
+  if(repair)return repair
+  const title=source.title.slice(0,85)+" · Puter"+(mode==="text"?" · نص":"")
+  const lesson=lessonSchema.parse({auto:true,subject:"محاضراتي",tutor:t,title,steps})
   return {book:{...lesson,id:crypto.randomUUID()},time:Date.now(),skipped:source.skipped,study:{...fresh}}
  }catch(e){
   if(signal.aborted)throw signal.reason
   const msg=e instanceof Error&&/[ء-ي]/.test(e.message)?e.message:"تعذّر تحضير هذا المقطع أو فكّ تسجيله."
   throw Error(where+" — "+msg)
- }finally{local.stop()}
+ }
 }

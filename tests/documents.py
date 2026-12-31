@@ -58,19 +58,21 @@ with sync_playwright() as h.pw:
     for ext,content in [('docx',office('docx')),('pptx',office('pptx')),('md',('\n'.join(lines)).encode()),('pdf',pdf()),('png',scan())]:
         p=new()
         btn(p,'جرّب الشرح').wait_for()
+        before=shelf(p)
         p.locator('input[aria-label="ملف المحاضرة"]').set_input_files(dict(name='example.'+ext,mimeType=mimetypes.guess_type('a.'+ext)[0],buffer=content))
         p.wait_for_function("!!document.querySelector('dialog .setup, [role=alert]')",timeout=130000)
         assert not p.locator("[role=alert]").count(),p.locator("[role=alert]").first.inner_text()
         p.locator('dialog .setup').wait_for()
-        r=shelf(p)['rows'][0]
-        parts=r['book']['steps']
+        p.locator('.sourcePreview summary').click()
+        parts=p.locator('.sourcePreview section').evaluate_all("els=>els.map(e=>({page:e.dataset.page,passage:e.querySelector('p').innerText}))")
         text=' '.join(x['passage'] for x in parts)
-        print(ext,[(s['page'],s['passage']) for s in parts],r.get('skipped'))
+        print(ext,[(s['page'],s['passage']) for s in parts])
+        assert shelf(p)==before
         if ext!='png':assert all(x in text for x in ['0.5 mg','12%','4–72 hours'])
         if ext in ('pdf','png'):assert 'syncope' in text and '48 hours' in text
         if ext=='pdf':
             assert sorted(set(s["page"] for s in parts))==['3','4','5']
-            assert 6 in r['skipped']
+            assert '6' in p.locator('.sourcePreview .skipped').inner_text()
         p.context.close()
     assert not h.errors,h.errors
     assert not h.requests,h.requests

@@ -2,6 +2,10 @@
 
 [افتح السبّورة](https://oxyzain.github.io/med6-tutor/) · [النسخة المستضافة](https://med6-board.awakelynx64.chatgpt.site/)
 
+**التجربة الخاصة** تتطلّب تسجيل الدخول إلى Puter بحساب مجاني لتحضير درس جديد. راجع النص قبل الإرسال. صوت Gemini يحتاج موافقة منفصلة لأنّه يستهلك من حصّة الحساب. لا تستخدم حساباً فيه اشتراك أو رصيد مشتَرى.
+
+**نسخة الطلاب الحالية**
+
 اختَر ملف المحاضرة، تنفتح أول فقرة مباشرة. اضغط «اختبرني» وقيّم ثقتك بالجواب. ارجع من «مكتبتي» حتى تكمّل من آخر جزء، أو جرّب درس الشقيقة بصوت عراقي. علامة ⓘ تشرح لك كل خطوة.
 
 - يقرأ المتصفّح المستندات والصور محلياً. الحد ٤٠ ميغابايت و٢٥٠ صفحة و٦٥٠ ألف حرف. الشرائح المصوّرة تحتاج تصديرها بصيغة PDF قبل الرفع.
@@ -28,10 +32,12 @@ Voice, translation, transcription, fonts, optical character recognition and docu
 
 ### Private integration branch
 
-Run `npm run build` and `node lab.mjs` to stage the private static app in dist. Keep it behind owner-only access on its own origin. This build never calls the student vault. It checks the public Gemma 4 31B listing before SDK login and rechecks the exact zero-priced provider entry before each approved lesson request. New audio uses the existing local reader. The SDK needs a guest session or explicit opt-in to a non-subscribed free account with no purchased credits. The SDK does not expose a guaranteed zero-cost spending cap. Opening its popup alone does not verify model inference. See HANDOFF.md for actual test coverage.
+Use `npm run build` followed by `node lab.mjs` to stage the owner-only site in dist. The lab has its own origin and ignores student vault links. It excludes the on-device speech worker, voice presets and prerecorded practice WAVs. The original 16 Migraine MP3s and saved study data remain available.
 
-After staging, run `python tests/browser.py webkit` or replace webkit with chromium. Install Python Playwright and its selected browser first. The test uses the tracked main baseline 60a508c and current dist bytes on a disposable origin. For document tests install ReportLab, PyMuPDF, python-docx and python-pptx. Run tests/documents.py with the engine name. For tests/recording.py set MED6_WEIGHTS to the local directory containing the four ONNX files specified in reader.mjs. MED6_CHROMIUM can select a local Chromium executable. The optional MED6_AUDIO_CHECK path saves a temporary WAV of the synthetic test only.
+Imports and the sample link open a source review. The public catalog check precedes SDK approval and user-initiated sign-in. Only a registered account with no subscription, paid storage or purchased balance is eligible. The user must confirm that the account holds no purchased credits. The monthly meter cannot independently verify this. Recheck the zero-priced Gemma 4 31B text listing before each request and pin the provider. No guest or automatic fallback.
 
-For linked libraries, build the client and run `python tests/linked.py webkit` or `python tests/linked.py chromium`. This starts a temporary HTTP server bound only to loopback using the repository's handler, SQL schema and a Node SQLite adapter. It creates synthetic library links, tests separate profiles and conflicting writes, then checks failed and successful revocation. No hosted accounts or live student storage are involved.
+The user can request text alone or separately authorize Gemini 3.8 Flash TTS with the Charon voice. It consumes monthly credit and may use credit even when a request fails. Puter reserves a full request budget for Gemini, so the free allowance may be insufficient even for a short segment. Stop on an error or a change in account. No purchase, upgrade or automatic retry. See [Puter usage rules](https://docs.puter.com/rate-limits-and-quotas/) and [speech options](https://docs.puter.com/AI/txt2speech/).
 
-For the synthetic case only, run `MED6_WEIGHTS=/path/to/models MED6_RENDER_CASE=/path/to/empty-clips python tests/seminar.py chromium` after staging without packaged audio. Listen to the result. Stage the five checked WAVs with `MED6_CASE_AUDIO=/path/to/empty-clips node lab.mjs`. Without model environment variables run `python tests/seminar.py webkit` and `python tests/seminar.py chromium` to check the shortcut, playback, highlights and progress. Do not commit rendered audio or model files. The separate, optional `python tests/offer.py webkit` checks the live public listing using curl, without sign-in, lesson data or chat generation.
+Use Python Playwright with Chromium or WebKit. `MED6_CHROMIUM` can specify a local executable. Run `python tests/browser.py webkit` for the main and v4 transition, `tests/migraine.py` for the original tracks and `tests/seminar.py` for the private import flow. Run `tests/documents.py` with ReportLab, PyMuPDF, python-docx and python-pptx installed. Set `MED6_V4_DIST` to the previous private distribution for `tests/recording.py`. Use only disposable profiles. Never commit the old WAVs.
+
+`tests/offer.py` requests real public model metadata via curl without a login. `tests/consent.py` uses an offline provider fixture and calibration tone. Neither verifies authenticated chat or voice quality. `tests/linked.py` runs the real vault handler with SQLite over loopback and disposable libraries. Pass the engine name to each script. See HANDOFF.md for verification limits.

@@ -27,7 +27,7 @@ async function lookup(signal:AbortSignal):Promise<unknown>{
   if(!response.ok)throw Error()
   return (await response.json()).models as unknown
  }catch{
-  throw Error("تعذّر فحص أسعار Puter. ما أرسلنا هالفقرة. تگدر تكمّل على الجهاز.")
+  throw Error("تعذّر فحص أسعار Puter. توقّفنا قبل إرسال هالفقرة.")
  }finally{
   clearTimeout(timer)
   signal.removeEventListener("abort",stop)
