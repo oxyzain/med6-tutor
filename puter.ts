@@ -1,23 +1,13 @@
-import {modelId,providerId,requireZeroPrice,publicOffer} from "./puter-offer"
+import {trustedWeb,privateConnection,type WebPuter} from "./private-puter"
+import {voiceModel,requireSpeechBudget} from "./free-allowance"
+import {modelId,providerId,publicOffer} from "./puter-offer"
 import {privatePreview} from "./shelf"
 import {instructions,sourceFor,validateTeaching,outputFormat,vocalized} from "./teaching-plan"
 import type {Delivery} from "./lesson"
 import type {SourceStep} from "./lecture-source"
 
 type Account={uuid?:string,username?:string,is_temp?:boolean,subscribed?:boolean,paid_storage?:number}
-type API={
- auth:{
-  isSignedIn:()=>boolean
-  signIn:(options:{attempt_temp_user_creation:false,request_auth:true})=>Promise<unknown>
-  getUser:()=>Promise<Account>
-  getMonthlyUsage:()=>Promise<{allowanceInfo?:{remaining:number,monthUsageAllowance:number}}>
- }
- ai:{
-  chat:(messages:{role:string,content:string}[],options:Record<string,unknown>)=>Promise<{message?:{content?:unknown}}>
-  txt2speech:(text:string,options:ReturnType<typeof speechOptions>)=>Promise<HTMLAudioElement>
-  listModels:(provider:string)=>Promise<unknown[]>
- }
-}
+type API=WebPuter
 declare global {interface Window {puter?:API}}
 let loading:Promise<API>|undefined
 export function loadPuter(consent:boolean):Promise<API>{
@@ -27,9 +17,11 @@ export function loadPuter(consent:boolean):Promise<API>{
   const script=document.createElement("script")
   const fail=()=>{clearTimeout(timer);script.remove();reject(Error("تعذّر تحميل Puter. ما أرسلنا نص المحاضرة."))}
   const timer=setTimeout(fail,20000)
-  script.src="https://js.puter.com/v2/"
+  if(window.top!==window.self||Array.from(new URL(location.href).searchParams.keys()).some(k=>/^puter[._]/i.test(k)))return fail()
+  Object.assign(window,{puter_socket_enabled:false})
+  script.src="./puter-2.6.5.js"
   script.referrerPolicy="no-referrer"
-  script.onload=()=>{clearTimeout(timer);if(typeof window.puter?.ai?.chat==="function"&&typeof window.puter.ai.listModels==="function"&&window.puter.auth)resolve(window.puter);else fail()}
+  script.onload=()=>{clearTimeout(timer);try{resolve(trustedWeb(window.puter))}catch{fail()}}
   script.onerror=fail
   document.head.appendChild(script)
  }).catch(error=>{loading=undefined;throw error})
@@ -47,7 +39,8 @@ async function bounded<T>(request:Promise<T>,signal:AbortSignal,ms:number):Promi
 }
 export function puterError(e:unknown){
  const obj=e as {status?:number,code?:string,error?:{code?:string}}
- const code=obj?.error?.code||obj?.code
+ if(e instanceof Error&&/[ء-ي]/.test(e.message))return e
+ const code=typeof obj?.error==="string"?obj.error:obj?.error?.code||obj?.code
  if(code==="popup_blocked")return Error("المتصفّح منع نافذة Puter. افتحها من زر تسجيل الدخول.")
  if(code==="auth_window_closed"||code==="auth_timeout")return Error("ما اكتمل تسجيل الدخول. ما أرسلنا نص المحاضرة.")
  if(obj?.status===402||code==="insufficient_funds"||code==="subscription_required")return Error("الحصّة مو متاحة. توقّفنا بدون شراء أو ترقية.")
@@ -58,10 +51,9 @@ export function puterError(e:unknown){
  if(obj?.status===429||code==="rate_limit_exceeded")return Error("وصلنا حدّ الطلبات. توقّفنا بدون إعادة تلقائيّة.")
  return Error("تعذّر إكمال طلب Puter. توقّف التحضير. ما أعدنا إرسال الطلب.")
 }
-// The monthly meter does not certify that an account has no purchased credits.
-// Require the user's explicit declaration as well as fresh server-side account checks.
+// Always check the server-side account identity, including on resumed jobs.
 export function checkAccount(user:Account,expected?:string){
- if(!user?.uuid||typeof user.uuid!=="string"||user.is_temp!==false||user.subscribed!==false||
+ if(!user?.uuid||typeof user.uuid!=="string"||!user.uuid.trim()||user.is_temp!==false||user.subscribed!==false||
     (user.paid_storage!==undefined&&user.paid_storage!==0))
   throw Error("نحتاج حساب Puter شخصي مجاني، بدون اشتراك أو رصيد مشتَرى.")
  if(expected!==undefined&&expected!==user.uuid)
@@ -73,17 +65,15 @@ export function checkAllowance(info?:{remaining:number,monthUsageAllowance:numbe
    info.remaining<=0||info.monthUsageAllowance<=0||info.remaining>info.monthUsageAllowance)
   throw Error("ما قدرنا نتأكّد من الحصّة المجانية. توقّف التحضير.")
 }
-async function check(api:API,signal:AbortSignal,expected?:string){
+async function check(api:API,signal:AbortSignal,connection:ReturnType<typeof privateConnection>,expected?:string){
  signal.throwIfAborted()
  if(!privatePreview||!api.auth.isSignedIn())throw Error("جلسة Puter غير متاحة. ما أرسلنا نص جديد.")
- const user=await bounded(api.auth.getUser(),signal,18000)
+ const user=await bounded(connection.user(),signal,18000)
  const uuid=checkAccount(user,expected)
- const meter=await bounded(api.auth.getMonthlyUsage(),signal,18000)
- checkAllowance(meter?.allowanceInfo)
- signal.throwIfAborted()
- if(!api.auth.isSignedIn())throw Error("انتهت جلسة Puter.")
- const {remaining,monthUsageAllowance}=meter.allowanceInfo!
- return {uuid,name:user.username||"حساب Puter",remaining,monthUsageAllowance}
+ const meter=await bounded(connection.meter(),signal,20000)
+ checkAllowance(meter)
+ connection.same()
+ return {uuid,name:user.username||"حساب Puter",...meter}
 }
 // Call directly from a tap after loading the SDK so Safari can open its authorization window.
 export async function puterSession(api:API,signal:AbortSignal,consent:boolean,switchAccount=false){
@@ -91,8 +81,9 @@ export async function puterSession(api:API,signal:AbortSignal,consent:boolean,sw
  signal.throwIfAborted()
  if(switchAccount||!api.auth.isSignedIn())
   await bounded(api.auth.signIn({attempt_temp_user_creation:false,request_auth:true}),signal,300000)
- const account=await check(api,signal)
- requireZeroPrice(await bounded(api.ai.listModels(providerId),signal,20000))
+ const connection=privateConnection(api,signal)
+ const account=await check(api,signal,connection)
+ await bounded(connection.quote(),signal,20000)
  return account
 }
 function readAnswer(content:unknown){
@@ -104,7 +95,7 @@ function readAnswer(content:unknown){
 export function chatOptions(signal:AbortSignal){
  return {model:modelId,provider:providerId,fallback:false,stream:false,max_tokens:3000,temperature:0.25,signal,outputFormat}
 }
-export const speechModel="gemini-3.8-flash-tts"
+export const speechModel=voiceModel
 export function speechOptions(tone:Delivery["tone"]){
  const direction={
   playful:"A small smile and a light, quick question. Never laugh at the patient.",
@@ -135,25 +126,28 @@ export function puterTeacher(api:API,signal:AbortSignal,session:Session,approval
  if(!privatePreview||!session?.uuid||!approval.freeAccount||!approval.sendText)
   throw Error("نحتاج تأكيد حساب مجاني وموافقة على إرسال النصّ.")
  const uuid=session.uuid,audio=approval.useAllowance
- const verify=()=>check(api,signal,uuid)
+ const connection=privateConnection(api,signal)
+ const verify=()=>check(api,signal,connection,uuid)
  return {
   async teach(step:SourceStep){
-   requireZeroPrice(await bounded(api.ai.listModels(providerId),signal,20000))
-   await publicOffer(signal)
    await verify()
+   await bounded(connection.quote(),signal,20000)
+   await publicOffer(signal)
    signal.throwIfAborted()
-   const result=await bounded(api.ai.chat([
+   const result=await bounded(connection.chat([
     {role:"system",content:instructions},
     {role:"user",content:JSON.stringify(sourceFor(step))}
-   ],chatOptions(signal)),signal,125000)
+   ],chatOptions(signal)),signal,150000)
+   await verify()
    return validateTeaching(step,readAnswer(result.message?.content))
   },
   async synth(d:Delivery){
-   if(!audio||!vocalized(d.speech)||typeof api.ai.txt2speech!=="function")
+   if(!audio||!vocalized(d.speech))
     throw Error("توقّفنا قبل طلب الصوت. تأكّد من موافقة الحصّة والتشكيل وتوفّر Gemini.")
-   await verify()
+   const costs=await bounded(connection.rates(),signal,20000)
+   requireSpeechBudget(await verify(),costs)
    signal.throwIfAborted()
-   const recording=await bounded(api.ai.txt2speech(d.speech,speechOptions(d.tone)),signal,150000)
+   const recording=await bounded(connection.record(d.speech,speechOptions(d.tone)),signal,150000)
    const blob=await speechBlob(recording?.src,signal)
    await verify()
    return blob

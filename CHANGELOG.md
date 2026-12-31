@@ -71,3 +71,8 @@
 ## 2026-12-31 · Puter integration follow-up
 
 - Open a separate review branch for private sign-in and real SDK verification. Preserve the registered-account requirement and keep student rollout on hold.
+
+## 2026-12-31 · Private Puter checks
+
+- Isolated the login library on the private origin, limited network access and removed remaining local speech prompts from the private bundle.
+- Added live account add-on checks, an exact model and refusal policy on the outgoing request and fail-closed speech budget checks. Text preparation is the initial choice. Added focused tests. Login reached the provider form only.

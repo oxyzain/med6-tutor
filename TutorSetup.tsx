@@ -9,7 +9,7 @@ import {prepareTutor} from "./recordings"
 type SetupProps={source:LectureSource,repair?:Item,scope:string,finish:(item:Item)=>void,back:()=>void}
 type API=Awaited<ReturnType<typeof loadPuter>>
 export default function TutorSetup({source,repair,scope,finish,back}:SetupProps){
- const [sound,setSound]=useState(true)
+ const [sound,setSound]=useState(!!repair)
  const [connect,setConnect]=useState(false),[free,confirmFree]=useState(false)
  const [consent,agree]=useState(false),[speech,allowSpeech]=useState(false)
  const [priced,setPriced]=useState(false),[account,link]=useState<Session>()
@@ -78,10 +78,10 @@ export default function TutorSetup({source,repair,scope,finish,back}:SetupProps)
  {!!source.skipped?.length&&<p className="skipped">صفحات بدون نص كافي · {source.skipped.join("، ")}</p>}
  {source.steps.map((step,i)=><section key={i} data-page={step.page}><b dir="auto">{step.term}</b>
  <p dir="auto">{repair?repair.book.steps[i].delivery?.map(d=>d.speech).join("\n"):step.passage}</p></section>)}</details>
- {!priced?<><p>سجّل بحساب Puter مجاني لتحضير الدرس. الشرح من Gemma 4 31B، ونطلب من Gemini الإلقاء باللهجة العراقية بعد موافقتك.</p>
+ {!priced?<><p>سجّل بحساب Puter مجاني لتحضير النص عبر Gemma 4 31B. صوت Gemini · Charon اختياري بعد فحص رصيد الشراء والحصّة.</p>
  <small>الفحص يطلب قائمة الأسعار فقط. ما يفتح تسجيل دخول وما يرسل المحاضرة.</small></>:<>
  {!account?<><div role="status" className="filled"><Check/>سعر نموذج الشرح صفر وقت الفحص. الصوت يستهلك من حصّتك.</div>
- <small>سجّل دخولك بحساب مجاني بدون اشتراك أو رصيد مشتَرى. نافذة Puter ممكن تستخدم تحليلات خارجية. إذا طلبت دفع أو ترقية، أغلقها.</small>
+ <small>نحمّل أداة الربط من هالصفحة. نافذة الدخول الرسمية تابعة لـ Puter وممكن تستخدم تحليلات خارجية. إذا طُلب دفع أو ترقية، أغلقها.</small>
  <label><input type="checkbox" checked={connect} onChange={e=>setConnect(e.target.checked)}/>أوافق على ربط حسابي بـ Puter بدون إرسال المحاضرة.</label></>:<>
  <div role="status" className="filled"><Check/><bdi>{account.name}</bdi> · المتبقّي من الحصّة {Math.floor(100*account.remaining/account.monthUsageAllowance)}٪</div>
  {!repair&&<div className="pair">
@@ -90,7 +90,7 @@ export default function TutorSetup({source,repair,scope,finish,back}:SetupProps)
  <small>{repair?"نرسل نصّ المقاطع الناقصة فقط.":"نرسل عناوين الفقرات وسطورها إلى Puter وGoogle للشرح، بحد أقصى "+source.steps.length+" طلب."} الملف وملاحظاتك تبقى هنا. لا تستخدم بيانات مرضى.</small>
  <label><input type="checkbox" checked={free} onChange={e=>confirmFree(e.target.checked)}/>أؤكّد أن هذا الحساب مجاني، بدون اشتراك أو رصيد مشتَرى.</label>
  <label><input type="checkbox" checked={consent} onChange={e=>agree(e.target.checked)}/>أوافق على إرسال النص إلى Puter وGoogle لهذا الدرس.</label>
- {sound&&<><small>صوت Gemini · Charon يستهلك من الحصّة حتى لو فشل بعض الطلبات. نتحقّق من الحصّة قبل كل مقطع. ممكن ما تكفي حتى لطلب قصير. إذا موجود رصيد مشتَرى، Puter ممكن يسحب منه بعد نفاد الحصّة. ما نكدر نمنع هذا تقنيّاً.</small>
+ {sound&&<><small>صوت Gemini · Charon يستهلك من الحصّة حتى لو فشل بعض الطلبات. نتحقّق من الحصّة قبل كل مقطع. ممكن ما تكفي حتى لطلب قصير. إذا ما ثبت إنّ الرصيد المشترى صفر والحصّة تكفي للحجز الكامل، نوقف قبل إرسال المقطع.</small>
  <label><input type="checkbox" checked={speech} onChange={e=>allowSpeech(e.target.checked)}/>أوافق على تسجيل النص المُشكّل من حصّتي المجانية، بحدّ أقصى {clips} مقاطع.</label></>}
  </>}
  </>}
