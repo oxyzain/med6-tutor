@@ -231,3 +231,14 @@ body{font-family:Arabic,Plex,system-ui,sans-serif}
 .student .end4{flex-direction:column}
 }
 @media(prefers-reduced-motion:reduce){.student *{animation:none!important;scroll-behavior:auto!important;transition:none!important}}
+
+/* Private lab • accessible seek targets, separate from the ink layer. */
+.student .lessonCues{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);background:var(--tile);padding:7px 10px}
+.student .lessonCues span{font-size:.84rem;color:var(--muted);font-weight:600;margin-inline-end:4px}
+.student .lessonCues button{background:var(--blank);color:var(--muted);display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:5px 10px;border-radius:13px;border:1px solid var(--line)}
+.student .lessonCues button b{border-radius:50%;background:var(--soft);color:var(--brand);display:grid;place-items:center;width:23px;height:23px;font-size:.88rem}
+.student .lessonCues time{font-variant-numeric:tabular-nums;font-size:.83rem}
+.student .lessonCues button[aria-current=step]{border-color:var(--brand);color:var(--brand);background:var(--soft)}
+.student .lessonCues button[aria-current=step] b{background:#076e61;color:#fff}
+@media(max-width:460px){.student .lessonCues{gap:5px;padding:6px}.student .lessonCues button{gap:4px;padding-inline:6px}.student .lessonCues span{font-size:.75rem;margin:0}}
+@media(max-width:365px){.student .lessonCues span{width:100%;text-align:center}}

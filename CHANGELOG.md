@@ -76,3 +76,8 @@
 
 - Isolated the login library on the private origin, limited network access and removed remaining local speech prompts from the private bundle.
 - Added live account add-on checks, an exact model and refusal policy on the outgoing request and fail-closed speech budget checks. Text preparation is the initial choice. Added focused tests. Login reached the provider form only.
+
+### 2026-12-31 · Private board playback
+
+- Add a direct Migraine link and point buttons. Map each original clip to the phrases it actually covers, including repeated rows and brief simplified explanations.
+- Save and restore full and simplified playback separately. Cover invalid positions and fractional cue boundaries. Preserve audio and study records.

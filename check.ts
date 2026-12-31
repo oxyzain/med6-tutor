@@ -1,3 +1,4 @@
+import "./tests/board-check"
 import "./tutor-integration-check"
 import "./tutor-check"
 import { DatabaseSync } from 'node:sqlite'

@@ -138,9 +138,15 @@ export default function Classroom(){
  useEffect(()=>{
   if(!privatePreview||lib.busy||lib.failed)return
   const url=new URL(location.href)
-  if(url.searchParams.get("sample")!=="palpitations")return
+  const sample=url.searchParams.get("sample")
+  if(sample!=="palpitations"&&sample!=="migraine")return
   url.searchParams.delete("sample")
   history.replaceState(null,"",url.pathname+url.search+url.hash)
+  if(sample==="migraine"){
+   const demo=rows.find(row=>row.book.id==="migraine")
+   if(demo)enter(demo)
+   return
+  }
   tryCase()
  },[lib.busy,lib.failed])
  async function prepareFile(files?:FileList|null){
