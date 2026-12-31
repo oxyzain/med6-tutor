@@ -30,6 +30,13 @@ assert.equal(deliveryTone("Memory trick","Think of a pattern."),"playful")
 assert.equal(deliveryTone("Memory trick","Severe pain."),"serious")
 assert.equal(deliveryTone("Clinical case","The patient reports fatigue."),"calm")
 assert.equal(deliveryTone("Comparison","A versus B."),"firm")
+for(const s of ["دِيرْ بَالَكْ، مَاكُو إِغْمَاءْ.","دِيرْ بَالَكْ، تْذَكَّرْ شِنُو گِلْنَا؟"]){
+ assert(vocalized(s))
+ for(const bad of [" خفقان"," شَقيقة"," رَكّْزْ"," مـَرض"," مَ\u200bرَضْ"]){
+  assert(!vocalized((s+" ").repeat(5)+bad))
+ }
+}
+for(const warning of ["Drug doses","Allergic shock","Toxic effect","جرعة","دواء"])assert.equal(deliveryTone("Study trick",warning),"serious")
 assert(!vocalized("هَذا نص طويل ما بيه تشكيل كافي"))
 assert(!vocalized("دِيرْ بَُالَكْ، مَاكُو إِغْمَاءْ."))
 assert(!vocalized("َ دِيرْ بَالَكْ، مَاكُو إِغْمَاءْ."))
@@ -108,7 +115,10 @@ const sample=lectureSource(casePages,caseTitle)
 assert.equal(sample.steps.length,2)
 assert(sample.steps.every(x=>!("explain" in x)&&!("delivery" in x)&&!("question" in x)))
 const tones=sample.steps.flatMap(step=>sourceFor(step).rows.map(r=>r.tone))
-assert.deepEqual(tones,["playful","calm","firm","serious","calm"])
+assert.deepEqual(tones,["calm","firm","serious","calm"])
+assert.deepEqual(sample.steps.flatMap(s=>s.points),["The patient reports palpitations.","No syncope.","The patient reports chest pain.","ECG shows an irregular rhythm."])
+assert.equal(sourceFor(sample.steps[1]).rows[1].pronunciation.ECG,"electrocardiogram")
+tones.push("playful") // isolated instruction test, never added to the case
 assert.equal(new Set(tones.map(t=>speechOptions(t).instructions)).size,4)
 for(const tone of tones){
  const options=speechOptions(tone)

@@ -81,3 +81,9 @@
 
 - Add a direct Migraine link and point buttons. Map each original clip to the phrases it actually covers, including repeated rows and brief simplified explanations.
 - Save and restore full and simplified playback separately. Cover invalid positions and fractional cue boundaries. Preserve audio and study records.
+
+### 2026-12-31 · Private teaching checks
+
+- Remove study directions from the synthetic case, recognize more objective lists and topic numbers, retain clinical measurements and distinguish objective findings.
+- Check vowel marks within each Arabic word, shift additional safety topics to a serious tone and request a brief evidence-based question in Iraqi Arabic.
+- Rechecked the lesson and mobile consent views. No paid services or student release.
