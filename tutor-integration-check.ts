@@ -37,6 +37,8 @@ assert.equal(localReaderInput(negativeSpeech),negativeSpeech.replace("No syncope
 assert.equal(localReaderInput("SYNCOPE, presyncope, 0.5 mg."),"sink-uh-pee, presyncope, 0.5 mg.")
 assert.equal(localReaderInput("مَاكُو خَفَقَانْ."),"مَاكُو خَفَقَانْ.")
 assert(!vocalized("هَذا نص طويل ما بيه تشكيل كافي"))
+assert(!vocalized("دِيرْ بَُالَكْ، مَاكُو إِغْمَاءْ."))
+assert(!vocalized("َ دِيرْ بَالَكْ، مَاكُو إِغْمَاءْ."))
 for(const patch of [
  {rows:[good.rows[0]]},{rows:[...good.rows].reverse()},{rows:[good.rows[0],good.rows[0]]},
  {options:["Same","Same","Other"]},{answer:4},{question:"شنو السؤال؟"},
@@ -83,3 +85,40 @@ pending.rows.push(example)
 assert.throws(()=>afterUnlink(pending,guest),/حدّ الحفظ/)
 assert.equal(prior.rows.length,500)
 console.log("PASS revocation preflight protects unreadable, newer and oversized local shelves")
+
+import {requireZeroPrice,providerId,modelId} from "./puter-offer"
+import {chatOptions,puterError} from "./puter"
+import {casePages,caseTitle,localCaseStep,matchesCase} from "./seminar"
+import {speechEdges} from "./recordings"
+const entry={id:modelId,provider:providerId,puterId:"google:google/gemma-4-31b-it",
+ costs_currency:"usd-cents",input_cost_key:"prompt_tokens",output_cost_key:"completion_tokens",
+ modalities:{input:["text"],output:["text"]},costs:{tokens:1000000,prompt_tokens:0,completion_tokens:0,cached_tokens:0,thinking_tokens:0}}
+assert.equal(requireZeroPrice([entry]),modelId)
+for(const key of ["prompt_tokens","completion_tokens","cached_tokens","thinking_tokens","new_fee"]){
+ assert.throws(()=>requireZeroPrice([{...entry,costs:{...entry.costs,[key]:.001}}]))
+}
+for(const invalid of [null,[],[entry,entry],[{...entry,costs:{tokens:1000000}}],
+ [{...entry,provider:"other"}],[{...entry,serviceSpeedRates:{premium:{prompt_tokens:1}}}],
+ [{...entry,pricingOverrides:[{usd:1}]}],[{...entry,costs:null}]])assert.throws(()=>requireZeroPrice(invalid))
+const opts=chatOptions(new AbortController().signal)
+assert.equal(opts.fallback,false)
+assert.equal(opts.provider,entry.provider)
+assert.equal(opts.model,entry.id)
+assert.equal(opts.outputFormat.type,"json_schema")
+assert.match(puterError({status:401}).message,/جلسة/)
+assert.match(puterError({status:402}).message,/بدون شراء/)
+assert.match(puterError({error:{code:"card_verification_required"}}).message,/دفع/)
+const sample=prepare(casePages,caseTitle).book.steps
+assert(matchesCase(sample))
+assert(!matchesCase(sample.slice(1)))
+assert(!matchesCase(sample.map(s=>({...s,passage:s.passage+" altered"}))))
+const guided=sample.map(s=>localCaseStep(s)!)
+assert.deepEqual(guided.map(s=>s.points),sample.map(s=>s.points))
+assert.deepEqual(guided.flatMap(s=>s.delivery!.map(v=>v.tone)),["playful","calm","firm","serious","calm"])
+assert(guided.every(s=>s.delivery!.every(d=>vocalized(d.speech))))
+assert.deepEqual(guided.map(s=>s.options[s.answer]),["Palpitations without syncope","An irregular rhythm"])
+const padded=new Float32Array(60000)
+padded[12000]=.7;padded[48000]=-.6
+const shorter=speechEdges(padded)
+assert(shorter.length<60000&&shorter.includes(padded[12000])&&shorter.includes(padded[48000])&&shorter.length>36000)
+console.log("PASS zero-price provider pin, error messages, authored exercise, tone order and speech margins")

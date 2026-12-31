@@ -1,3 +1,4 @@
+import {caseTitle,casePages,packedCase,matchesCase} from "./seminar"
 import TutorSetup from "./TutorSetup"
 import {discardRecordings} from "./recordings"
 import {digits,splitLectureText} from "./lecture"
@@ -114,13 +115,25 @@ export default function Classroom(){
  function setTheme(){try{localStorage.setItem("med6-theme",night?"day":"night")}catch{}dark(!night)}
  function add(item:Item,setup=false){
  if(my.length>=499)throw Error("وصلت حد المكتبة. احتفظ بنسخة وافرغ مكان قبل رفع المزيد.")
- const twin=my.find(r=>JSON.stringify(r.book.tutor)===JSON.stringify(item.book.tutor)&&r.book.title===item.book.title&&r.book.steps.length===item.book.steps.length&&r.book.steps.every((s,i)=>s.term===item.book.steps[i].term&&s.page===item.book.steps[i].page&&s.passage===item.book.steps[i].passage))
+ const twin=my.find(r=>JSON.stringify(r.book.tutor)===JSON.stringify(item.book.tutor)&&r.book.title===item.book.title&&r.book.steps.length===item.book.steps.length&&r.book.steps.every((s,i)=>s.term===item.book.steps[i].term&&s.page===item.book.steps[i].page&&s.passage===item.book.steps[i].passage&&(!item.book.tutor||JSON.stringify(s.delivery)===JSON.stringify(item.book.steps[i].delivery))))
  if(twin&&!!twin.book.steps[0].evidence===!!item.book.steps[0].evidence){enter(twin);if(setup)open("tutor");message("هاي المحاضرة موجودة. كمّلت من آخر مكان.");return}
  if(my.some(r=>r.book.title===item.book.title)){item.book.title=item.book.title.slice(0,95)+" · "+(my.length+1)}
  reset();modal(null);page("lesson");lib.change(s=>({active:item.book.id,rows:[item,...s.rows]}));window.scrollTo(0,0)
  if(setup)open("tutor")
  else if(accepted()&&!item.book.tutor)startAudio(true)
  }
+ function tryCase(){
+  try{add(prepare(casePages,caseTitle),true)}
+  catch(e){warn(textErr(e))}
+ }
+ useEffect(()=>{
+  if(!privatePreview||!packedCase||lib.busy||lib.failed)return
+  const url=new URL(location.href)
+  if(url.searchParams.get("sample")!=="palpitations")return
+  url.searchParams.delete("sample")
+  history.replaceState(null,"",url.pathname+url.search+url.hash)
+  tryCase()
+ },[lib.busy,lib.failed])
  async function prepareFile(files?:FileList|null){
  if(!files?.length||busy)return
  if(files.length>1){warn("اختَر محاضرة وحدة بالمرّة.");return}
@@ -253,10 +266,8 @@ export default function Classroom(){
  <div className="demoEnd"><button className="secondary" onClick={()=>enter(rows.find(r=>r.book.id==="migraine")!,0,true)}><Play fill="currentColor"/>جرّب الشرح</button><span><Headphones/>صوت عراقي · ٨ أجزاء</span></div>
  </section>
  </section>
- {privatePreview&&<div className="labAction"><b>تجربة المدرّس العراقي</b><span>حالة تدريبية بدون بيانات شخصية</span>
- <button className="secondary" onClick={()=>{
-  try{add(prepare(["Study sequence\nRemember the order of the observations.\nThe patient reports palpitations.\nNo syncope.","Clinical findings\nThe patient reports chest pain.\nECG shows an irregular rhythm."],"قراءة الحالة السريرية"),true)}catch(e){warn(textErr(e))}
- }}><Headphones/>جرّب التحضير</button></div>}
+ {privatePreview&&<div className="labAction"><b>تجربة المدرّس العراقي</b><span>{packedCase?"الخفقان · شرح مُشكّل وسؤال سريري":"حالة تدريبية بدون بيانات شخصية"}</span>
+ <button className="secondary" onClick={tryCase}><Headphones/>{packedCase?"جرّب حالة الخفقان":"جرّب التحضير"}</button></div>}
  {err&&!panel&&<div role="alert" className="alert">{err} <button onClick={()=>open("paste")}>ألصق النص</button></div>}
  {my.length>0||lastBook?<div className="recent"><div className="counter"><h2>كمّل من وين وصلت</h2><button onClick={()=>open("library")}>كل المحاضرات</button></div>
  {rows.filter(r=>r.time).sort((a,b)=>b.time-a.time).slice(0,3).map(r=>rowLink(r))}</div>:null}
@@ -271,11 +282,11 @@ export default function Classroom(){
  <div className="counter lessonProgress"><strong>الجزء {at+1} من {n}</strong><span className="slim"><i style={{width:((at+1)/n)*100+"%"}}/></span><small>{study.seen.length} مكتملة</small></div>
  {!!current.skipped?.length&&<div className="banner"><ScanText/>ما طلع نص كافي من {current.skipped.length} صفحات. <button onClick={()=>open("source")}>تفاصيل</button></div>}
  {privatePreview&&!orig&&step.evidence&&<div className="labAction">
- <b>{book.tutor?.engine==="puter"?"شرح تجريبي من Puter":book.tutor?"قراءة محليّة":"ملخّص محلّي من سطور المحاضرة"}</b>
+ <b>{book.tutor?.engine==="puter"?"شرح تجريبي من Puter":book.tutor?matchesCase(book.steps)?"حالة تدريبية · شرح مكتوب وصوت محلّي":"قراءة محليّة":"ملخّص محلّي من سطور المحاضرة"}</b>
  {book.tutor?.mode==="text"?<span>وضع النص فقط</span>:<button className="secondary" onClick={()=>open("tutor")}><Headphones/>{book.tutor?"فحص واستكمال الصوت":"حضّر الشرح والصوت"}</button>}</div>}
  <div className="studyColumns">
  <div className="mainBoard">
- <Board key={key+"-"+shown+"-"+recordVersion} scope={lib.id} tutor={book.tutor} simple={shown} nextStep={book.steps[at+1]} track={rec?.url||""} speech={shown?step.simple:step.explain} variant={orig?"دكتور عراقي · صوت مولّد":book.tutor?(shown?"تبسيط نصّي":book.tutor.mode==="text"?"نص فقط":book.tutor.engine==="puter"?"Gemini عبر Puter · صوت تجريبي":"قارئ محلّي · تسجيل على الجهاز"):"شرح صوتي اختياري"} original={orig} at={at} count={n} step={step} storage={"ink4-"+lib.id+"-"+key} mark={study.stars.includes(at)} onMark={toggleStar} onEnd={visit} onGo={go} halt={!!panel} wide={wide} onWide={()=>enlarge(!wide)} control={audio}/>
+ <Board key={key+"-"+shown+"-"+recordVersion} scope={lib.id} tutor={book.tutor} simple={shown} nextStep={book.steps[at+1]} track={rec?.url||""} speech={shown?step.simple:step.explain} variant={orig?"دكتور عراقي · صوت مولّد":book.tutor?(shown?"تبسيط نصّي":book.tutor.mode==="text"?"نص فقط":book.tutor.voice==="Charon"?"Gemini عبر Puter · تسجيل سابق":book.tutor.engine==="puter"?"شرح Puter · قارئ محلّي":"قارئ محلّي · تسجيل على الجهاز"):"شرح صوتي اختياري"} original={orig} at={at} count={n} step={step} storage={"ink4-"+lib.id+"-"+key} mark={study.stars.includes(at)} onMark={toggleStar} onEnd={visit} onGo={go} halt={!!panel} wide={wide} onWide={()=>enlarge(!wide)} control={audio}/>
  <div className="nav4"><button className="secondary" disabled={at<=0} onClick={()=>go(at-1)}>السابق</button>
  <button className="simplify" onClick={()=>{pause();plain(!shown);reveal(true);if(orig||!book.tutor&&accepted())startAudio(true)}}><Lightbulb/>{shown?"الشرح الكامل":"ما فهمت"}</button>
  <button className="primary" onClick={()=>{visit();if(at+1<n)go(at+1);else open("review")}}>{at+1<n?"الجزء التالي":"أنهي الدرس"}</button></div>

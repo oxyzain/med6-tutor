@@ -33,8 +33,17 @@ export const instructions=[
  "Display in conversational Iraqi Arabic. Explain why or how in context when supported. Relate each observation to the previous one. Use an example already in the source and end with a quick understanding check. If the source gives no cause, explicitly leave it open. Simple is a different shorter Iraqi explanation under 430 characters.",
  "Speech is a separate natural Baghdadi script. Fully vocalize EVERY Arabic word in context with short vowels, shadda and sukun as needed. Keep گ and چ where natural, no formal case endings. Example: دِيرْ بَالَكْ، شِنُو اللِّي تْغَيَّرْ هِنَا؟ Use exact English terms. Expand first occurrences with pronunciation. No stage directions, labels, markup or URLs.",
  "Follow the tone of each row. Playful: one gentle memory joke about studying, never suffering. Firm: direct respectful attention reset on the decisive difference. Serious: precise, measured safety reasoning. Calm: patient, conversational, pause for the learner. Never shame, insult or yell.",
+ "Teach like a live case discussion, never read slide bullets aloud. In a brief spoken turn per row, connect a clue, ask a concrete question, let it land, then explain the answer supported by that row. When a later row negates a finding, explain exactly which finding is absent. Never infer a cause, rhythm diagnosis or treatment from an observation alone. No exam clichés or repeated greetings.",
+ "Keep the English quote on the board. In speech, use the Iraqi meaning and only say the key English term if useful. Do not repeat whole English sentences. Give an actionable recall question in the last turn. Say each expansion once. Start a new topic with one of a question, a contrast, or a short scene grounded in the source.",
  "Ask one English single-best-answer question using the supplied observations, clinical when supported. Supply exactly three distinct English options, answer as a zero-based integer, and a concise Iraqi Arabic why grounded in the quote. Keep numbers out of distractors unless quoted. No line breaks inside fields."
 ].join("\n")
+// The SDK schema is a generation aid. The checks below remain authoritative.
+const jsonObject=(properties:Record<string,unknown>)=>({type:"object",additionalProperties:false,required:Object.keys(properties),properties})
+const jsonString={type:"string"}
+export const outputFormat={type:"json_schema",name:"lesson",strict:true,schema:jsonObject({
+ rows:{type:"array",items:jsonObject({id:jsonString,quote:jsonString,display:jsonString,speech:jsonString})},
+ simple:jsonString,question:jsonString,options:{type:"array",items:jsonString},answer:{type:"integer"},why:jsonString
+})}
 const str=(n:number)=>z.string().trim().min(2).max(n).refine(s=>!/(?:https?:|www\.|[<][a-z/]|[\u202a-\u202e\u2066-\u2069]|\x60|\n)/i.test(s))
 const ar=(n:number)=>str(n).refine(s=>/[ء-يگچ]/.test(s))
 const en=(n:number)=>str(n).refine(s=>/[a-z]/i.test(s)&&!/[ء-يگچ]/.test(s))
@@ -46,6 +55,8 @@ const response=z.object({
 
 // Reject sparse marks. This cannot judge the actual dialect or grammatical correctness.
 export function vocalized(s:string){
+ // A vowel or sukun cannot coexist with another on the same letter.
+ if(/(?:^|[^ء-يگچپ\u064b-\u0652])[\u064b-\u0652]|[\u064b-\u0650\u0652]ّ?[\u064b-\u0650\u0652]|ّ[\u064b-\u0650\u0652]?ّ/u.test(s))return false
  const words=s.match(/[ء-يچگپ\u064b-\u0652]+/gu)?.filter(w=>/[ء-يچگپ]/.test(w))||[]
  const count=words.filter(w=>/[\u064b-\u0650\u0652]/u.test(w)).length
  const marked=(s.match(/[\u064b-\u0650\u0652]/gu)||[]).length

@@ -34,3 +34,21 @@
 ## 2026-12-30 · Library link safety
 - Protect local data during link revocation. Reject unreadable or oversized destinations before contacting the server. Save the current shelf and retain the local linked copy until the merged shelf is stored. Added real browser integration checks with an isolated HTTP server and SQLite.
 - Passed two-library restoration, concurrent edit conflict, blocked unsafe revocation and successful revocation in Chromium and WebKit. Rechecked main-to-lab preservation and private version 3. No changes to the live student service.
+
+## 2026-12-30 · Puter cost controls and local narration
+- Replace metered GPT and Gemini speech requests with a price-checked Gemma 4 31B text path and on-device speech. Separate price lookup, login and lesson consent. Keep earlier recordings readable.
+- Add a vocalized case exercise and structured teaching output. The public provider catalog responded. No successful authenticated inference or change to student services.
+- Link the two-part practice case to the original board and quiz controls. Support optional pre-rendered exercise clips in the private build. Keep the reference MP3s intact.
+- Add separate tests for a live price lookup without login and for rejection of incomplete or positive quotes.
+- Refine the spoken case after listening to both reader presets. Add a browser exercise that can export only this fixed case for the private build.
+- Add a fresh price check alongside the SDK catalog and reject conflicting vocalization marks.
+- Refine the contradictory-vowel regression case.
+- Adjust the ECG and negation phrasing after listening. Add a private link straight to the case setup. Keep playback user-initiated.
+
+## 2026-12-31
+- Adjust the Iraqi transition after listening to the on-device voice. Test the one-time shortcut and document the private case workflow.
+- Add playback regression coverage for all 16 original Migraine recordings and their vocalized reading aids.
+- Check that reopening the case link preserves the existing lesson and its study state.
+- Verified the live public price check and its login boundary, the five real local clips, board timing, quizzes, resume and isolated library behavior. Confirmed that the signed-out metering endpoint still requires authentication. No paid service or student rollout.
+- Confirm both sets of original recordings in Chromium and WebKit and verify repeat visits without duplicates. Recheck local recording repair in Chromium.
+- Update the owner-only preview to version 4. Verified the direct link, served recordings and rejection of anonymous page and audio requests. Main and PR #1 remain unchanged.
