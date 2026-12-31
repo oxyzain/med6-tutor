@@ -67,3 +67,7 @@
 - Align the upgrade test with the revised pre-login button.
 - Passed the public quote, cancellation, real document and original recording tests, and library upgrade on both browser engines. Passed isolated allowance and consent checks. Authenticated Gemma and Gemini output remain unverified.
 - Updated the owner-only site to version 5. Verified its protected pages, unchanged original MP3s and absence of retired audio assets. No student publication or paid activation.
+
+## 2026-12-31 · Puter integration follow-up
+
+- Open a separate review branch for private sign-in and real SDK verification. Preserve the registered-account requirement and keep student rollout on hold.
