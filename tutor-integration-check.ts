@@ -30,6 +30,13 @@ assert.equal(deliveryTone("Memory trick","Think of a pattern."),"playful")
 assert.equal(deliveryTone("Memory trick","Severe pain."),"serious")
 assert.equal(deliveryTone("Clinical case","The patient reports fatigue."),"calm")
 assert.equal(deliveryTone("Comparison","A versus B."),"firm")
+for(const s of ["دِيرْ بَالَكْ، مَاكُو إِغْمَاءْ.","دِيرْ بَالَكْ، تْذَكَّرْ شِنُو گِلْنَا؟"]){
+ assert(vocalized(s))
+ for(const bad of [" خفقان"," شَقيقة"," رَكّْزْ"," مـَرض"," مَ\u200bرَضْ"]){
+  assert(!vocalized((s+" ").repeat(5)+bad))
+ }
+}
+for(const warning of ["Drug doses","Allergic shock","Toxic effect","جرعة","دواء"])assert.equal(deliveryTone("Study trick",warning),"serious")
 assert(!vocalized("هَذا نص طويل ما بيه تشكيل كافي"))
 assert(!vocalized("دِيرْ بَُالَكْ، مَاكُو إِغْمَاءْ."))
 assert(!vocalized("َ دِيرْ بَالَكْ، مَاكُو إِغْمَاءْ."))
@@ -108,7 +115,10 @@ const sample=lectureSource(casePages,caseTitle)
 assert.equal(sample.steps.length,2)
 assert(sample.steps.every(x=>!("explain" in x)&&!("delivery" in x)&&!("question" in x)))
 const tones=sample.steps.flatMap(step=>sourceFor(step).rows.map(r=>r.tone))
-assert.deepEqual(tones,["playful","calm","firm","serious","calm"])
+assert.deepEqual(tones,["calm","firm","serious","calm"])
+assert.deepEqual(sample.steps.flatMap(s=>s.points),["The patient reports palpitations.","No syncope.","The patient reports chest pain.","ECG shows an irregular rhythm."])
+assert.equal(sourceFor(sample.steps[1]).rows[1].pronunciation.ECG,"electrocardiogram")
+tones.push("playful") // isolated instruction test, never added to the case
 assert.equal(new Set(tones.map(t=>speechOptions(t).instructions)).size,4)
 for(const tone of tones){
  const options=speechOptions(tone)
@@ -119,3 +129,32 @@ for(const tone of tones){
 }
 assert.match(puterError({code:"popup_blocked"}).message,/نافذة/)
 console.log("PASS zero-price provider pin, source-only review, contextual Iraqi instructions and account errors")
+
+import {recordedCase} from "./seminar"
+import {evidence as savedEvidence} from "./answers"
+const generated=two.rows[2]
+const audioCase={...generated,book:{...generated.book,title:caseTitle+" · Puter",steps:sample.steps.map((s,i)=>({
+ ...ready,...s,explain:i?"وصف الألم.\nراجع التخطيط.":"وصف الخفقان.\nماكو إغماء."
+}))}}
+const older={...audioCase,time:1},later={...audioCase,time:2}
+assert.equal(recordedCase([older,later]),later)
+assert.equal(recordedCase([generated]),undefined)
+assert.equal(recordedCase([{...audioCase,book:{...audioCase.book,tutor:{...generated.book.tutor!,mode:"text"}}}]),undefined)
+assert.equal(recordedCase([{...audioCase,book:{...audioCase.book,steps:audioCase.book.steps.map(s=>({...s,passage:"Other."}))}}]),undefined)
+for(const q of ["syncope","الإغماء"]){
+ const hit=savedEvidence(audioCase.book,1,q)
+ assert.equal(hit?.idx,0)
+ assert.equal(hit?.copy,"ماكو إغماء.\nNo syncope.\nص 1، سطر 3")
+}
+const legacy=structuredClone(audioCase)
+legacy.book.steps[0].explain="شرح محفوظ بسطر واحد."
+assert.match(savedEvidence(legacy.book,0,"syncope")!.copy,/شرح محفوظ بسطر واحد\.\nThe patient reports palpitations\.\nNo syncope\./)
+console.log("PASS private case resume identity, Arabic and English retrieval from saved rows and source citations")
+
+import {challenge,bank} from "./practice"
+for(const hard of [false,true]){
+ for(const [i,step] of audioCase.book.steps.entries())assert.equal(challenge(audioCase.book,i,hard),step)
+}
+assert.equal(challenge(starter().rows[0].book,0,true),bank[0])
+assert.equal(recordedCase([{...older,book:{...older.book,tutor:{...generated.book.tutor!,voice:"M1"}}}]),undefined)
+console.log("PASS preserve authored review questions, original advanced bank and recorded sample identity")

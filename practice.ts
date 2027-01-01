@@ -45,6 +45,8 @@ export const bank:Challenge[]=[
 export function challenge(b:Book,i:number,hard:boolean):Challenge{
  const s=b.steps[i];if(!hard)return s
  if(b.id==='migraine')return bank[i]
+ // Keep the authored options and rationale together, even on a repeat visit.
+ if(b.tutor?.engine==="puter")return s
  if(s.evidence){
    const i=s.evidence.focus
    const peer=b.steps.find(x=>x.term!==s.term&&x.layout===s.layout&&x.points[i]&&

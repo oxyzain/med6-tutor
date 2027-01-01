@@ -6,10 +6,10 @@ export const digits=(s:string)=>s.replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt
 export const splitLectureText=(s:string)=>s.replace(/\r\n?/g,"\n").split(/\f|(?=^[ \t]*\[(?:صفحة|page|slide|شريحة)\s+[0-9٠-٩۰-۹]{1,6}\])/gimu)
 const pageLabel=/^[ \t]*\[(?:صفحة|page|slide|شريحة)\s+([0-9٠-٩۰-۹]{1,6})\][ \t]*\n?/iu
 const normal=(s:string)=>digits(s).toLowerCase().replace(/[أإآ]/g,"ا").replace(/[\u064b-\u065fـ]/g,"").trim()
-const bullet=/^(?:[•▪●◦►*–-]|\(?\p{Nd}{1,3}[.)])\s+/u
-const goals=/^(?:(?:learning|lecture|educational|session|course|intended learning|teaching|specific)\s+)?(?:objectives?|outcomes?|aims?|goals?|agenda|outline)\b|^(?:اهداف|الاهداف|مخرجات التعلم|محاور المحاضرة|خطة المحاضرة)(?:\s|$|[:：])/i
+const bullet=/^(?:[–-]\s+|(?:[•▪●◦►*]|\(?\p{Nd}{1,3}[.)])(?:\s+|(?=\p{L})))/u
+const goals=/^(?:ilos?|slos?|learning intentions?)\s*[:：.]?$|^(?:(?:learning|lecture|educational|session|course|intended learning|teaching|specific)\s+)?(?:objectives?(?!\s+(?:findings?|evidence|signs?|assessment|measurements?|tests?|data)\b)|outcomes?|aims?|goals?|agenda|outline)\b|^(?:اهداف|الاهداف|مخرجات التعلم|محاور المحاضرة|خطة المحاضرة)(?:\s|$|[:：])/i
 const directive=/^(?:(?:students?|learners?|you|we)\s+(?:will|should|can|must)\s+(?:be able to\s+)?|(?:by|at) the end of (?:the|this|today.s) (?:lecture|lesson|session|class|presentation|course)|on completion|to (?:identify|describe|define|explain|discuss|list|understand)|(?:بنهاية|في نهاية|بعد نهاية) (?:هذه )?المحاضرة|ان (?:يكون|يتمكن|يتعرف|يشرح|يعدد|يحدد|يفهم))/i
-const goalVerb=/^(?:define|outline|describe|explain|discuss|list|understand|recognize|recognise|identify|differentiate|compare|learn|know|classify|summarize|اذكر|تعريف|شرح|معرفة|ذكر|تحديد|فهم|عدد|تمييز|مقارنة|التعرف|يشرح|يحدد|يعدد)(?:\s|$)/i
+const goalVerb=/^(?:define|outline|describe|explain|discuss|list|understand|recognize|recognise|identify|differentiate|compare|learn|know|classify|summarize|summarise|recall|enumerate|اذكر|تعريف|شرح|معرفة|ذكر|تحديد|فهم|عدد|تمييز|مقارنة|التعرف|يشرح|يحدد|يعدد)(?:\s|$)/i
 const bibliography=/^(?:references|bibliography|further reading|recommended reading|المراجع|المصادر)\s*[:.]?$/i
 const admin=/^(?:thank(?:s| you)(?: for (?:your )?attention)?|questions\??|شكرا(?: لكم)?|اسئلة|end of (?:the )?lecture|(?:prepared|presented|delivered) by\b.*|(?:د\.|دكتور|محاضرة الدكتور)\s+.{2,65}|(?:dr\.?|prof\.)\s+.{2,65}|(?:university of |college of |جامعة |كلية ).+)[.!\s]*$/i
 const section=/^(?:definition|diagnosis|management|treatment|clinical (?:features|presentation)|pathophysiology|causes?|prevention|symptoms|signs|risk factors|investigations|complications|التعريف|الاعراض|العلاج|التشخيص|الاسباب|الوقاية)\s*[:：]?$/i
@@ -63,10 +63,11 @@ export function cleanLecture(inputs:string[]):Page[] {
         previous.text+=" "+row.text
         continue
       }
-      if(counter(s)||/^(?:lecture|lesson|week|chapter|محاضرة|المحاضرة)\s*(?:no\.?|number|رقم)?\s*[\-:#.]?\s*\d+[.:]?$/i.test(s)||admin.test(s)||/^https?:\/\/\S+$/.test(s))continue
+      if(counter(s)||/^(?:lecture|lesson|week|chapter|topic|section|unit|محاضرة|المحاضرة|موضوع|الموضوع|الفصل|الوحدة)\s*(?:no\.?|number|رقم)?\s*[\-:#.]?\s*\d{1,4}(?:\.\d{1,3})*[.:]?$/i.test(s)||admin.test(s)||/^https?:\/\/\S+$/.test(s))continue
       if(bibliography.test(s)){refs=true;continue}
       if(refs&&!section.test(s)&&(!statement.test(s)||/https?:|doi[:.]|et al\./i.test(s)))continue
       refs=false
+      if(/^(?:remember|memorize|memorise|recall) the (?:order|sequence) of (?:these |the )?(?:observations|findings|slides|points|topics)[.!]?$/i.test(s)){page.goals.push(row.text);continue}
       if(goals.test(s)||directive.test(s)||/^بنهايه المحاضره/.test(s)){agenda=true;page.goals.push(row.text);continue}
       if(agenda){
         if(!section.test(s)&&goalVerb.test(s)&&(!statement.test(s)||/^(?:define|describe|explain|discuss|list|identify|اذكر|اشرح)\s/i.test(s))){

@@ -71,3 +71,32 @@
 ## 2026-12-31 · Puter integration follow-up
 
 - Open a separate review branch for private sign-in and real SDK verification. Preserve the registered-account requirement and keep student rollout on hold.
+
+## 2026-12-31 · Private Puter checks
+
+- Isolated the login library on the private origin, limited network access and removed remaining local speech prompts from the private bundle.
+- Added live account add-on checks, an exact model and refusal policy on the outgoing request and fail-closed speech budget checks. Text preparation is the initial choice. Added focused tests. Login reached the provider form only.
+
+### 2026-12-31 · Private board playback
+
+- Add a direct Migraine link and point buttons. Map each original clip to the phrases it actually covers, including repeated rows and brief simplified explanations.
+- Save and restore full and simplified playback separately. Cover invalid positions and fractional cue boundaries. Preserve audio and study records.
+
+### 2026-12-31 · Private teaching checks
+
+- Remove study directions from the synthetic case, recognize more objective lists and topic numbers, retain clinical measurements and distinguish objective findings.
+- Check vowel marks within each Arabic word, shift additional safety topics to a serious tone and request a brief evidence-based question in Iraqi Arabic.
+- Rechecked the lesson and mobile consent views. No paid services or student release.
+
+### 2026-12-31 · Private review and study links
+
+- Reopen the exact completed audio example on its original browser. Otherwise show the two-page source for review.
+- Reuse the saved Gemma explanation and its source line when looking up a concept. Remove the local translation control for these books, clarify help and correct a stray flashcard line break.
+- Verified owner-only access, private build assets and anonymous denial on the separate review site. New speech is still awaiting a verified account.
+
+### 2027-01-01 · Private preparation and review
+
+- Separate the source, sign-in and approval steps. Clear the price and permissions after an interrupted attempt. Identify the demo that works without a Puter account and explain browser-only recording storage.
+- Keep the generated English question and rationale in advanced review. Resume an existing palpitations audio lesson from the home page.
+- Live price check passed. The provider rejected the human check. Generation, voice quality and public rollout remain pending.
+- Deployed the third owner-only review build. Verified the direct Migraine resume cue, both screen sizes, cancellation, access restrictions and all 16 unchanged recordings. Added four offline sign-in sequencing tests.

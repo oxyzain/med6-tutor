@@ -8,6 +8,11 @@ assert.deepEqual(clean(...samples.neurology.slice(0,1),samples.renal[0],"Referen
 for(const footer of ["12","١٢","۱۲","12.","Slide 12","slide #12","صفحة ١٢","Page 9 of 12","12 / 35","[١٢]","– ١٢ –"]){
   assert.deepEqual(clean("Visual aura\nNausea\n"+footer),["Visual aura","Nausea"],footer)
 }
+for(const label of ["Topic #2","Section 2.1","الموضوع رقم ٣","الفصل ۳","الوحدة رقم ٤"]){
+ assert.deepEqual(clean(label+"\nILOs:\n1.Identify patterns\n٢)Recall definitions\nClinical features\n• No syncope.\n0.5 mg"),["Clinical features","No syncope.","0.5 mg"])
+}
+assert.deepEqual(clean("Objective findings include pallor.\n–5 mg\n0.5 mg"),["Objective findings include pallor.","–5 mg","0.5 mg"])
+assert.deepEqual(clean("Case history\nRemember the order of the observations.\nNo syncope."),["Case history","No syncope."])
 assert.deepEqual(clean("Learning outcomes\n• Describe symptoms\nClinical features\n• Pain\n• No nausea."),["Clinical features","Pain","No nausea."])
 assert.deepEqual(clean("5\nminutes.\n≥5 attacks\n0.5 mg\n٤–٧٢ ساعة\n120/80\nDo not use."),["5 minutes.","≥5 attacks","0.5 mg","٤–٧٢ ساعة","120/80","Do not use."])
 assert.equal(clean(...samples.cardiology).some(s=>s.includes("Week")),false)

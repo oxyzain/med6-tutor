@@ -1,4 +1,4 @@
-import {caseTitle,casePages} from "./seminar"
+import {caseTitle,casePages,recordedCase} from "./seminar"
 import {lectureSource,type LectureSource} from "./lecture-source"
 import TutorSetup from "./TutorSetup"
 import {discardRecordings} from "./recordings"
@@ -64,8 +64,13 @@ export default function Classroom(){
  const last=useRef<(v:string)=>void>(()=>{}),toast=useRef<ReturnType<typeof setTimeout>|undefined>(undefined)
  const reader=useReader(),guided=recommend(study,at),shown=simple||guided==="guide"&&!revealed
  const rec=doctor(book,at,shown),key=book.id+"-"+at
- const analysis=useMemo(()=>explain(step),[step])
- const qa=useMemo(()=>challenge(book,at,guided==="deep"),[book,at,panel])
+ const generated=privatePreview&&book.tutor?.engine==="puter"
+ const analysis=useMemo(()=>generated?null:explain(step),[step,generated])
+ const advanced=guided==="deep"&&book.tutor?.engine!=="puter"
+ // Keep the question stable when the answer changes the learner's level.
+ const quiz=useMemo(()=>({question:challenge(book,at,advanced),advanced}),[book,at,panel])
+ const qa=quiz.question
+ const caseBook=useMemo(()=>privatePreview?recordedCase(rows):undefined,[rows])
  const stats=useMemo(()=>overview(rows.map(x=>x.book),Object.fromEntries(rows.map(x=>[x.book.id,{study:x.study,time:x.time}]))),[rows])
  const my=rows.filter(r=>r.book.id!=="migraine")
  const lastBook=rows.find(r=>r.book.id===active&&r.time)||rows.find(r=>r.time)
@@ -132,15 +137,22 @@ export default function Classroom(){
  if(!privatePreview&&accepted()&&!item.book.tutor)startAudio(true)
  }
  function tryCase(){
+  if(caseBook){enter(caseBook);return}
   try{importLecture(casePages,caseTitle)}
   catch(e){warn(textErr(e))}
  }
  useEffect(()=>{
   if(!privatePreview||lib.busy||lib.failed)return
   const url=new URL(location.href)
-  if(url.searchParams.get("sample")!=="palpitations")return
+  const sample=url.searchParams.get("sample")
+  if(sample!=="palpitations"&&sample!=="migraine")return
   url.searchParams.delete("sample")
   history.replaceState(null,"",url.pathname+url.search+url.hash)
+  if(sample==="migraine"){
+   const demo=rows.find(row=>row.book.id==="migraine")
+   if(demo)enter(demo)
+   return
+  }
   tryCase()
  },[lib.busy,lib.failed])
  async function prepareFile(files?:FileList|null){
@@ -152,7 +164,7 @@ export default function Classroom(){
  try{
  const data=await readLecture(f,progress,ctrl.signal)
  if(ctrl.signal.aborted)return
- progress("أرتّب السبّورة والأسئلة…")
+ progress(privatePreview?"أرتّب نص المحاضرة للمراجعة…":"أرتّب السبّورة والأسئلة…")
  await new Promise(requestAnimationFrame)
  if(!ctrl.signal.aborted)importLecture(data,f.name)
  }catch(e){if(!ctrl.signal.aborted){warn(textErr(e));page("home")}}
@@ -209,9 +221,9 @@ export default function Classroom(){
  }
  function answerQuiz(i:number){
  if(answer>=0)return
- beforeAnswer.current={study,advanced:guided==="deep"}
+ beforeAnswer.current={study,advanced:quiz.advanced}
  choose(i)
- update(mark(study,at,i,1,qa,guided==="deep",step))
+ update(mark(study,at,i,1,qa,quiz.advanced,step))
  }
  function remember(c:number){
  if(answer<0||confidence>=0)return
@@ -254,11 +266,11 @@ export default function Classroom(){
  {lib.localErr&&<div className="banner" role="alert">مساحة الجهاز أو إعدادات المتصفّح منعت الحفظ. <button onClick={()=>backup(lib.shelf)}>نزّل نسخة</button></div>}
  {working?<section className="card4 busybox" role="status"><LoaderCircle className="spin"/><h2>{working}</h2><p>{privatePreview?"بعد القراءة تگدر تراجع النص قبل تسجيل الدخول.":"بعد القراءة تنفتح السبّورة تلقائياً."}</p><button className="secondary" onClick={abort}>إلغاء</button></section>:!screens?<div className="landing">
  <section className="welcome">
- <div className="greet"><span className="flag4"><GraduationCap/>{privatePreview?"تجربة خاصة · على هذا الجهاز":"سبّورة الطب"}</span><h1>شنو ندرس اليوم؟</h1>
- <p>اختَر محاضرتك، ونرتّبها إلك على السبّورة ويّا شرح وأسئلة لكل جزء.</p></div>
+ <div className="greet"><span className="flag4"><GraduationCap/>{privatePreview?"سبّورة الطب · تجربة خاصة":"سبّورة الطب"}</span><h1>شنو ندرس اليوم؟</h1>
+ <p>{privatePreview?"اسمع درس الشقيقة مباشرة، أو ارفع محاضرتك وراجع النص قبل ما تربط حساب Puter.":"اختَر محاضرتك، ونرتّبها إلك على السبّورة ويّا شرح وأسئلة لكل جزء."}</p></div>
  <button className="introHelp" onClick={()=>help("start")}><Info/>أوّل مرّة هنا؟</button>
  </section>
- <section className="entryGrid">
+ <section className={privatePreview?"entryGrid startWithBoard":"entryGrid"}>
  <div className={"dropbox"+(drag?" hover":"")} onDragOver={e=>{e.preventDefault();hover(true)}} onDragLeave={()=>hover(false)} onDrop={e=>{e.preventDefault();hover(false);prepareFile(e.dataTransfer.files)}}>
  <div className="edgeHelp"><How onPress={()=>help("upload")} label="مساعدة رفع المحاضرة"/></div>
  <div className="paperPile"><span/><span/><CloudUpload/></div>
@@ -269,18 +281,19 @@ export default function Classroom(){
  <div className="orText"><button onClick={()=>open("paste")}><ClipboardPaste/>أو ألصق نص المحاضرة</button></div>
  <div className="protected"><LockKeyhole/>{privatePreview?"التحضير بحساب Puter · نرسل النص بعد إذنك":"بدون حساب · الملف يبقى بجهازك"}</div>
  </div>
- <section className="card4 demo4"><div className="demoLabel"><div><span className="try">جرّب قبل الرفع</span><h2>الشقيقة <bdi>Migraine</bdi></h2></div><How onPress={()=>help("sample")} label="عن الدرس التجريبي"/></div>
+ <section className="card4 demo4"><div className="demoLabel"><div><span className="try">{privatePreview?"درس جاهز · بدون حساب Puter":"جرّب قبل الرفع"}</span><h2>الشقيقة <bdi>Migraine</bdi></h2></div><How onPress={()=>help("sample")} label="عن الدرس التجريبي"/></div>
  <button className="sampleBoard" onClick={()=>enter(rows.find(r=>r.book.id==="migraine")!,0,true)} aria-label="تشغيل مثال الشقيقة">
  <Chalk at={0} step={migraine.steps[0]} stage={-1} original/></button>
- <div className="demoEnd"><button className="secondary" onClick={()=>enter(rows.find(r=>r.book.id==="migraine")!,0,true)}><Play fill="currentColor"/>جرّب الشرح</button><span><Headphones/>صوت عراقي · ٨ أجزاء</span></div>
+ <div className="demoEnd"><button className={privatePreview?"primary":"secondary"} onClick={()=>enter(rows.find(r=>r.book.id==="migraine")!,0,true)}><Play fill="currentColor"/>جرّب الشرح</button><span><Headphones/>صوت عراقي · ٨ أجزاء</span></div>
  </section>
  </section>
- {privatePreview&&<div className="labAction"><b>تحضير درس عبر Puter</b><span>حالة الخفقان · نص تدريبي بدون بيانات شخصية</span>
- <button className="secondary" onClick={tryCase}><BookOpen/>جرّب حالة الخفقان</button></div>}
+ {privatePreview&&<div className="labAction caseEntry"><div><b>حالة الخفقان <bdi>Palpitations</bdi></b>
+ <p>{caseBook?"افتح الدرس المحفوظ من آخر نقطة وقفت بيها.":"مثال تدريبي من صفحتين. راجع النص قبل تحضير الشرح والصوت عبر Puter."}</p></div>
+ <button className="secondary" onClick={tryCase}><BookOpen/>{caseBook?"كمّل حالة الخفقان":"جرّب حالة الخفقان"}</button></div>}
  {err&&!panel&&<div role="alert" className="alert">{err} <button onClick={()=>open("paste")}>ألصق النص</button></div>}
  {my.length>0||lastBook?<div className="recent"><div className="counter"><h2>كمّل من وين وصلت</h2><button onClick={()=>open("library")}>كل المحاضرات</button></div>
  {rows.filter(r=>r.time).sort((a,b)=>b.time-a.time).slice(0,3).map(r=>rowLink(r))}</div>:null}
- {privatePreview?<div className="connectBox"><LockKeyhole/><div><h3>مكتبة التجربة الخاصة</h3><p>تنحفظ بهذا المتصفّح وحده. ما تتغيّر مكتبة الطلاب أو روابطهم.</p></div><button className="connectBtn" onClick={()=>open("account")}>خيارات الحفظ</button></div>:<div className="connectBox"><span className="round4">{lib.key?<CloudCheck/>:<MonitorSmartphone/>}</span>
+ {privatePreview?<div className="connectBox"><LockKeyhole/><div><h3>مكتبتك على هذا الجهاز</h3><p>ترجع لدروسك وتقدّمك من نفس المتصفّح. احتفظ بنسخة قبل ما تمسح بياناته.</p></div><button className="connectBtn" onClick={()=>open("account")}>خيارات الحفظ</button></div>:<div className="connectBox"><span className="round4">{lib.key?<CloudCheck/>:<MonitorSmartphone/>}</span>
  <div><h3>{lib.key?"مكتبتك مرتبطة":"تدرس بأكثر من جهاز؟"}</h3><p>{lib.key?"استعمل رابطك الخاص حتى ترجع للدروس والتقدّم.":"دروسك تنحفظ بهالمتصفّح. سوِّ رابط خاص حتى تفتحها من جهاز ثاني."}</p></div>
  <button className="connectBtn" onClick={()=>open("link")}><Link2/>رابط مكتبتي</button></div>}
  </div>:<div className="studyRoom">
@@ -304,7 +317,10 @@ export default function Classroom(){
  <div className="counter"><h2><BookOpen/>{shown?"بكلام أبسط":"شرح الفقرة"}</h2><How onPress={()=>help("explain")} label="عن الشرح"/></div>
  {guided==="guide"&&!revealed&&<b className="guide">بسّطناها حسب آخر محاولة</b>}
  <div className="content4">
- {orig?<p>{rec?.text||(shown?step.simple:step.explain)}</p>:step.evidence?<>{(shown?step.simple:step.explain).split("\n").map((line,i)=><p className="fact4" key={i}>{line}</p>)}
+ {orig?<p>{rec?.text||(shown?step.simple:step.explain)}</p>:!analysis?
+ <>{(shown?step.simple:step.explain).split("\n").map((line,i)=><p className="fact4" dir="auto" lang="ar-IQ" key={i}>{line}</p>)}
+ {[...new Set(step.passage?.match(/\b[A-Z]{2,7}\b/g))].filter(k=>Object.hasOwn(glossary,k)).map(k=>
+ <p className="meaning4" dir="ltr" key={k}><b>{k}</b> · {glossary[k]}</p>)}</>:step.evidence?<>{(shown?step.simple:step.explain).split("\n").map((line,i)=><p className="fact4" key={i}>{line}</p>)}
  {analysis.abbr.map(t=><p className="meaning4" dir="ltr" key={t}><b>{t}</b> · {glossary[t]}</p>)}
  <Meaning key={key} lines={analysis.list}/></>:<>
  <div className="focusNote"><b>{analysis.aim}</b><p>{analysis.ask}</p></div>
@@ -317,9 +333,9 @@ export default function Classroom(){
  </>}
  </div>
  {orig&&<details key={key+"-"+shown} className="tutorText"><summary>نصّ التسجيل بالتشكيل</summary><p lang="ar-IQ">{readingAid[shown?"e":"h"][at]}</p></details>}
- {step.delivery&&!shown&&<details className="tutorText"><summary>نصّ الإلقاء</summary>{step.delivery.map((d,i)=><div key={i}><small>{i+1} · {({calm:"هادئ",firm:"حازم",serious:"جادّ",playful:"مَرِح"})[d.tone]}</small><p dir="rtl">{d.speech}</p></div>)}</details>}
+ {step.delivery&&!shown&&<details className="tutorText"><summary>نصّ الإلقاء بالتشكيل</summary>{step.delivery.map((d,i)=><div key={i}><small>{i+1} · {({calm:"هادئ",firm:"حازم",serious:"جادّ",playful:"مَرِح"})[d.tone]}</small><p dir="rtl" lang="ar-IQ">{d.speech}</p></div>)}</details>}
  <button className="source4" onClick={()=>open(orig?"reference":"source")}><FileText/>{orig?"مصادر الدرس":step.evidence?"الدليل · "+reference(step.page!,step.evidence.lines):"النص الأصلي · صفحة "+step.page}</button>
- <div className="splitBtns"><button className="primary" onClick={()=>open("quiz")}><ClipboardCheck/>{guided==="deep"?"سؤال أصعب":"اختبرني"}</button>
+ <div className="splitBtns"><button className="primary" onClick={()=>open("quiz")}><ClipboardCheck/>{advanced?"سؤال أصعب":"اختبرني"}</button>
  <button className="secondary" onClick={()=>open("tools")}><Layers3/>الأدوات</button></div>
  </section>
  </div>
@@ -364,7 +380,7 @@ export default function Classroom(){
  {panel==="paste"&&<><p>ألصق النص. إذا تريده يحتفظ بأرقام الصفحات، اكتب [صفحة ١٢] بسطر مستقل قبل نص كل صفحة.</p><input placeholder="عنوان المحاضرة (اختياري)" aria-label="عنوان المحاضرة" maxLength={95} value={label} onChange={e=>name(e.target.value)}/><textarea aria-label="نص المحاضرة" placeholder="نص المحاضرة…" rows={8} dir="auto" value={pasted} onChange={e=>paste(e.target.value)} maxLength={650000}/><button className="primary" disabled={!pasted.trim()} onClick={submitText}>ابدأ الشرح</button></>}
  {panel==="mic"&&<><MicCheck before={()=>{pause();stopMic()}} fill={edit} expanded/><p>راجع نص السؤال قبل ترسله.</p><button className="primary" onClick={close}>ارجع للسؤال</button></>}
  {panel==="quiz"&&<>
- <div className="counter"><b>الجزء {at+1} · {guided==="deep"?"تحدّي":"تثبيت الفكرة"}</b><How onPress={()=>help("quiz")} label="مساعدة الاختبار"/></div>
+ <div className="counter"><b>الجزء {at+1} · {quiz.advanced?"تحدّي":"تثبيت الفكرة"}</b><How onPress={()=>help("quiz")} label="مساعدة الاختبار"/></div>
  <h3 dir="auto" className="question4">{qa.question}</h3>
  {qa.evidence?.kind==="self"&&!showRecall?<button className="primary" onClick={()=>revealRecall(true)}>اكشف الجواب</button>:<>
  {qa.evidence?.kind==="self"&&answer<0&&<p className="filled" dir="auto">{qa.why}</p>}
@@ -417,11 +433,11 @@ export default function Classroom(){
  </>}
  </>}
  {panel==="account"&&<>
- <p>الملفات تفتح محلياً. البيانات تنحفظ بنفس المتصفّح، وإذا تمسح بياناته أو تستخدم التصفّح الخاص ممكن تفقدها. مكتبة الرابط منفصلة عن المكتبة المحلية الأولى.</p>
+ <p>الملفات تفتح محلياً. البيانات تنحفظ بنفس المتصفّح، وإذا تمسح بياناته أو تستخدم التصفّح الخاص ممكن تفقدها. {privatePreview?"حساب Puter للتحضير فقط. ما ينقل محاضراتك وملاحظاتك بين الأجهزة.":"مكتبة الرابط منفصلة عن المكتبة المحلية الأولى."}</p>
  {!privatePreview&&<button className="primary" onClick={()=>open("link")}><Link2/>رابط مكتبتي الخاص</button>}
  <button className="secondary" onClick={()=>backup(lib.shelf)}><Download/>نزّل نسخة احتياطية</button>
  <button className="secondary" onClick={()=>restoreInput.current?.click()}><FolderOpen/>استرجع من ملف</button>
- <small>النسخة الاحتياطية ملف مقروء يحتوي على النصوص والتقدّم. احفظه بمكان آمن.</small>
+ <small>النسخة الاحتياطية ملف مقروء يحتوي على النصوص والتقدّم. {privatePreview&&"تسجيلات Charon ورسومات القلم تبقى على هالجهاز. "}احفظه بمكان آمن.</small>
  <details className="engine"><summary>الخصوصية والصوت</summary><div className="stack"><p>{privatePreview?"التجربة محصورة بحسابك. تحضير الدروس يحتاج حساب Puter. نرسل النص بعد موافقتك فقط.":"ما نحتاج تسجيل بحساب ChatGPT ولا صلاحيات عليه."} الدروس ما تنعرض لزوار الموقع. {privatePreview?"الصوت الجديد من Gemini ويستهلك من حصّة حسابك بعد موافقتك.":"التنزيل الاختياري للترجمة أو الصوت يجيب نماذج من Hugging Face، والملف يبقى بجهازك."} إملاء المتصفّح المباشر ممكن يرسل الصوت لخدمة الإملاء. تگدر تكتب سؤالك أو تستعمل التفريغ المحلي من فحص المايك.</p>
  <p>كل من يستخدم نفس المتصفّح يگدر يرجع للمكتبة المفتوحة. لا ترفع معلومات مرضى أو ملفات ما عندك حق تستخدمها. الدراسة ما تغني عن رأي الطبيب أو المادة الأصلية.</p></div></details>
  <button className="secondary" onClick={()=>open("library")}><Library/>إدارة المحاضرات</button>
@@ -441,8 +457,8 @@ export default function Classroom(){
  sample:"هاي محاضرة جاهزة حتى تتعرّف على السبّورة بدون ما ترفع أي ملف. بيها شرح عراقي مسجّل وأسئلة وحالات تدريبية.",
  upload:privatePreview?"اختَر الملف وراجع النص، ثم سجّل الدخول إلى Puter بحساب مجاني. وافق على النص والصوت بشكل منفصل. الحد ٤٠ ميغابايت و٢٥٠ صفحة.":"اضغط «اختَر ملف المحاضرة» وحدّد ملف واحد. ينفتح الدرس مباشرة ونستخرج النص ونرتبه. الحد ٤٠ ميغابايت و٢٥٠ صفحة. الملفات المصوّرة تحتاج وقت أكثر. صدّر الشرائح المصوّرة كملف PDF.",
  lesson:"أنت على السبّورة. اقرا الفقرة أو اضغط تشغيل. اكتب بالقلم إذا تحب، وجرّب «اختبرني». «الجزء التالي» ينقلك، و«الفهرس» يرجّعك لأي صفحة.",
- explain:"الشرح يرتّب جمل المحاضرة ويحدّد شنو تركّز عليه. تگدر تترجم النص الإنجليزي محلياً. «ما فهمت» يختصر الفكرة. افتح النص الأصلي حتى تتأكّد.",
- ask:"اكتب المصطلح بنفس لغة الدرس. نبحث بالنص ونرجّع أقرب فقرة. إذا المايك مدعوم، افتحه وگول «وگّف» أو «ما فهمت». المايك ما يفتح من نفسه.",
+ explain:generated?"الشرح اللي تقراه من Gemma. «ما فهمت» يعرض تبسيط مكتوب، و«الدليل» يفتح سطور المحاضرة. افتح نصّ الإلقاء حتى تراجع التشكيل.":orig&&privatePreview?"هذا شرح الشقيقة الأصلي. اضغط رقم النقطة حتى ترجع إلها، و«ما فهمت» يفتح شرح ثاني بصوت الدكتور.":"الشرح يرتّب جمل المحاضرة ويحدّد شنو تركّز عليه. تگدر تترجم النص الإنجليزي محلياً. «ما فهمت» يختصر الفكرة. افتح النص الأصلي حتى تتأكّد.",
+ ask:generated?"اكتب مصطلح من الدرس حتى تشوف الشرح المحفوظ ويّا سطره من المحاضرة. البحث ما يرسل سؤالك إلى Puter.":"اكتب المصطلح بنفس لغة الدرس. نبحث بالنص ونرجّع أقرب فقرة. إذا المايك مدعوم، افتحه وگول «وگّف» أو «ما فهمت». المايك ما يفتح من نفسه.",
  quiz:"جاوب وبعدين قيّم ثقتك. الأخطاء ترجع باچر، واللي تضبطه يبتعد موعده تدريجياً. من «مراجعتي» تلگى الموعد ونقاط الضعف.",
  library:privatePreview?"دروسك وتقدمك تنحفظ على هالجهاز. تگدر تنزّل نسخة من خيارات الحفظ.":"دروسك وتقدّمك هنا. اختَر اسم درس حتى تكمّل. استخدم «رابط مكتبتي» إذا تريد تفتح نفس المكتبة بجهاز ثاني."
  } as Record<string,string>)[hint]}</p></div>
