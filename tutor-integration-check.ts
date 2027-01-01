@@ -150,3 +150,11 @@ const legacy=structuredClone(audioCase)
 legacy.book.steps[0].explain="شرح محفوظ بسطر واحد."
 assert.match(savedEvidence(legacy.book,0,"syncope")!.copy,/شرح محفوظ بسطر واحد\.\nThe patient reports palpitations\.\nNo syncope\./)
 console.log("PASS private case resume identity, Arabic and English retrieval from saved rows and source citations")
+
+import {challenge,bank} from "./practice"
+for(const hard of [false,true]){
+ for(const [i,step] of audioCase.book.steps.entries())assert.equal(challenge(audioCase.book,i,hard),step)
+}
+assert.equal(challenge(starter().rows[0].book,0,true),bank[0])
+assert.equal(recordedCase([{...older,book:{...older.book,tutor:{...generated.book.tutor!,voice:"M1"}}}]),undefined)
+console.log("PASS preserve authored review questions, original advanced bank and recorded sample identity")

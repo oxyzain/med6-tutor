@@ -76,12 +76,16 @@ async function check(api:API,signal:AbortSignal,connection:ReturnType<typeof pri
  return {uuid,name:user.username||"حساب Puter",...meter}
 }
 // Call directly from a tap after loading the SDK so Safari can open its authorization window.
-export async function puterSession(api:API,signal:AbortSignal,consent:boolean,switchAccount=false){
+export async function puterSession(api:API,signal:AbortSignal,consent:boolean,switchAccount=false,
+ onPhase?:(phase:"popup"|"account")=>void){
  if(!privatePreview||!consent)throw Error("نحتاج موافقتك أولاً.")
  signal.throwIfAborted()
- if(switchAccount||!api.auth.isSignedIn())
+ if(switchAccount||!api.auth.isSignedIn()){
+  onPhase?.("popup")
   await bounded(api.auth.signIn({attempt_temp_user_creation:false,request_auth:true}),signal,300000)
+ }
  const connection=privateConnection(api,signal)
+ onPhase?.("account")
  const account=await check(api,signal,connection)
  await bounded(connection.quote(),signal,20000)
  return account

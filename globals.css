@@ -242,3 +242,31 @@ body{font-family:Arabic,Plex,system-ui,sans-serif}
 .student .lessonCues button[aria-current=step] b{background:#076e61;color:#fff}
 @media(max-width:460px){.student .lessonCues{gap:5px;padding:6px}.student .lessonCues button{gap:4px;padding-inline:6px}.student .lessonCues span{font-size:.75rem;margin:0}}
 @media(max-width:365px){.student .lessonCues span{width:100%;text-align:center}}
+
+/* Private preparation. Keep the waiting state distinct from a verified account. */
+.student .setupSteps{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0;padding:0;gap:.5rem}
+.student .setupSteps li{display:flex;align-items:center;justify-content:center;gap:.38rem;font-size:.9rem;font-weight:600;color:var(--muted);text-align:center;border-bottom:3px solid var(--line);padding-bottom:.65rem}
+.student .setupSteps li[aria-current],.student .setupSteps .complete{color:var(--brand);border-color:var(--brand)}
+.student .setupSteps span{display:grid;place-items:center;flex-shrink:0;border-radius:50%;width:1.52rem;height:1.52rem;background:var(--blank)}
+.student .setupSteps .complete span{background:var(--soft)}
+.student .setupSteps span svg{width:1rem;height:1rem}
+.student .setupSteps [aria-current] span{color:#fff;background:#076e61}
+.student .setup .filled{display:flex;align-items:center;gap:.65rem}
+.student .setup .filled svg{flex:none;color:var(--brand);width:1.25rem}
+.student .loginHint{border-inline-start:3px solid var(--brand);padding-inline-start:.9rem}
+.student .loginHint p{margin-bottom:0}
+.student .caseEntry{padding:1.12rem 1.45rem;justify-content:space-between;gap:1rem}
+.student .caseEntry b{font-size:1.1rem}
+.student .caseEntry bdi{font:500 .95rem Plex,system-ui,sans-serif;color:var(--muted);margin-inline:.3rem}
+.student .caseEntry p{font-size:.96rem;color:var(--muted);margin-top:.22rem}
+.student .startWithBoard .demo4{order:-1}
+@media(max-width:980px){
+ .student .caseEntry>div{flex:1 1 290px}
+}
+@media(max-width:670px){
+ .student .caseEntry{padding:1rem}
+ .student .caseEntry button{width:100%}
+ .student .setupSteps li{flex-direction:column;font-size:.875rem}
+ .student .startWithBoard .demoEnd{flex-wrap:wrap}
+ .student .startWithBoard .demoEnd .primary{padding:8px 13px}
+}

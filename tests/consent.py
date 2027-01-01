@@ -64,10 +64,11 @@ window.fetch=async(url,options)=>{
 def begin(p,tag):
     h.upload(p,"Study case\n• No syncope.",tag+'.txt')
     btn(p,'فحص السعر قبل تسجيل الدخول').click()
-    btn(p,'تهيئة Puter').wait_for()
-    assert btn(p,'تهيئة Puter').is_disabled()
+    p.locator('.setup label input').wait_for()
+    assert p.locator('.setup .primary').is_disabled()
     p.locator('.setup label input').check()
-    btn(p,'تهيئة Puter').click()
+    if btn(p,'تهيئة Puter').count():
+        btn(p,'تهيئة Puter').click()
     login=btn(p,'تأكيد حساب Puter' if p.evaluate('Boolean(window.fixture?.signed)') else 'تسجيل الدخول إلى Puter')
     login.click()
     btn(p,'شرح وصوت عراقي').wait_for()
@@ -103,7 +104,8 @@ with sync_playwright() as h.pw:
         p.locator('.setup [role=alert]').wait_for()
         assert p.evaluate('fixture.calls.slice(1)')==(['chat','tts'] if tag=='quota' else [])
         assert shelf(p)==before
-        assert p.locator('.setup input').count()==1 and not p.locator('.whiteboard').count()
+        assert not p.locator('.setup input,.whiteboard').count()
+        assert btn(p,'فحص السعر قبل تسجيل الدخول').is_visible()
         btn(p,'إلغاء').click()
         p.evaluate("Object.assign(fixture,{id:'test-id',remaining:50000000,subscribed:false,refuse:false,addons:{}});fixture.calls.length=1")
         print('PASS offline',engine,tag,'stop, no retry and unchanged shelf')

@@ -93,3 +93,10 @@
 - Reopen the exact completed audio example on its original browser. Otherwise show the two-page source for review.
 - Reuse the saved Gemma explanation and its source line when looking up a concept. Remove the local translation control for these books, clarify help and correct a stray flashcard line break.
 - Verified owner-only access, private build assets and anonymous denial on the separate review site. New speech is still awaiting a verified account.
+
+### 2027-01-01 · Private preparation and review
+
+- Separate the source, sign-in and approval steps. Clear the price and permissions after an interrupted attempt. Identify the demo that works without a Puter account and explain browser-only recording storage.
+- Keep the generated English question and rationale in advanced review. Resume an existing palpitations audio lesson from the home page.
+- Live price check passed. The provider rejected the human check. Generation, voice quality and public rollout remain pending.
+- Deployed the third owner-only review build. Verified the direct Migraine resume cue, both screen sizes, cancellation, access restrictions and all 16 unchanged recordings. Added four offline sign-in sequencing tests.
